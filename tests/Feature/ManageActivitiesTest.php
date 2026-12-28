@@ -1,0 +1,83 @@
+<?php
+
+use App\Livewire\Activities\ManageActivities;
+use App\Models\Activity;
+use App\Models\User;
+use Livewire\Livewire;
+
+function admin(): User
+{
+    return User::factory()->create(['role' => User::ROLE_ADMIN]);
+}
+
+test('an admin can open the activities page', function () {
+    $this->actingAs(admin())->get(route('activities.index'))->assertOk();
+});
+
+test('support staff cannot open the activities page', function () {
+    $this->actingAs(User::factory()->create())->get(route('activities.index'))->assertForbidden();
+});
+
+test('guests are sent to the login page', function () {
+    $this->get(route('activities.index'))->assertRedirect(route('login'));
+});
+
+test('an admin can add an activity', function () {
+    $admin = admin();
+
+    Livewire::actingAs($admin)
+        ->test(ManageActivities::class)
+        ->call('create')
+        ->set('title', 'Check SMS gateway')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertSet('showForm', false)
+        ->assertSee('Check SMS gateway');
+
+    $activity = Activity::sole();
+
+    expect($activity->title)->toBe('Check SMS gateway')
+        ->and($activity->created_by)->toBe($admin->id)
+        ->and($activity->fresh()->is_active)->toBeTrue();
+});
+
+test('a title is required and must be unique', function () {
+    Activity::create(['title' => 'Review logs', 'is_active' => true]);
+
+    Livewire::actingAs(admin())
+        ->test(ManageActivities::class)
+        ->call('create')
+        ->call('save')
+        ->assertHasErrors(['title' => 'required'])
+        ->set('title', 'Review logs')
+        ->call('save')
+        ->assertHasErrors(['title' => 'unique']);
+});
+
+test('an admin can edit an activity and keep its title', function () {
+    $activity = Activity::create(['title' => 'Review logs', 'is_active' => true]);
+
+    Livewire::actingAs(admin())
+        ->test(ManageActivities::class)
+        ->call('edit', $activity->id)
+        ->assertSet('title', 'Review logs')
+        ->set('description', 'Last 24 hours only.')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($activity->fresh()->description)->toBe('Last 24 hours only.');
+});
+
+test('an activity is switched off, not deleted', function () {
+    $activity = Activity::create(['title' => 'Review logs', 'is_active' => true]);
+
+    Livewire::actingAs(admin())
+        ->test(ManageActivities::class)
+        ->call('toggleActive', $activity->id);
+
+    expect($activity->fresh()->is_active)->toBeFalse();
+});
+
+test('public registration is switched off', function () {
+    $this->get('/register')->assertNotFound();
+});

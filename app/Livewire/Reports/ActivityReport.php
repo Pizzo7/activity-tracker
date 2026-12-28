@@ -1,0 +1,230 @@
+<?php
+
+namespace App\Livewire\Reports;
+
+use App\Concerns\ChecksDates;
+use App\Enums\ActivityStatus;
+use App\Models\Activity;
+use App\Models\ActivityUpdate;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\WithPagination;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * The report page: search the history of updates between any two dates,
+ * narrow it down, and download the result for Excel.
+ */
+#[Title('Reports')]
+class ActivityReport extends Component
+{
+    use ChecksDates, WithPagination;
+
+    private const ROWS_PER_PAGE = 25;
+
+    // The filters. They are kept in the page address, so a report can be shared as a link.
+    #[Url]
+    public string $from = '';
+
+    #[Url]
+    public string $to = '';
+
+    #[Url]
+    public string $activity = '';
+
+    #[Url]
+    public string $person = '';
+
+    #[Url]
+    public string $status = '';
+
+    /**
+     * Runs once, when the page is first opened. Starts with the last 7 days.
+     */
+    public function mount(): void
+    {
+        if ($this->from === '' && $this->to === '') {
+            $this->showLastDays(7);
+        }
+    }
+
+    /**
+     * Runs when any filter changes: go back to the first page of results.
+     */
+    public function updated(): void
+    {
+        $this->resetPage();
+    }
+
+    /**
+     * Quick button: the last so many days, including today.
+     */
+    public function showLastDays(int $days): void
+    {
+        $this->from = CarbonImmutable::today()->subDays($days - 1)->toDateString();
+        $this->to = CarbonImmutable::today()->toDateString();
+        $this->resetPage();
+    }
+
+    /**
+     * Quick button: from the 1st of this month until today.
+     */
+    public function showThisMonth(): void
+    {
+        $this->from = CarbonImmutable::today()->startOfMonth()->toDateString();
+        $this->to = CarbonImmutable::today()->toDateString();
+        $this->resetPage();
+    }
+
+    /**
+     * What is wrong with the chosen dates, or null when they are fine.
+     */
+    #[Computed]
+    public function dateProblem(): ?string
+    {
+        if (! $this->isRealDate($this->from) || ! $this->isRealDate($this->to)) {
+            return 'Choose a start date and an end date.';
+        }
+
+        if ($this->from > $this->to) {
+            return 'The start date must be before the end date.';
+        }
+
+        return null;
+    }
+
+    /**
+     * One page of results, newest first.
+     *
+     * @return LengthAwarePaginator<int, ActivityUpdate>
+     */
+    #[Computed]
+    public function updates(): LengthAwarePaginator
+    {
+        return $this->results()
+            ->with(['activity', 'user'])
+            ->orderByDesc('work_date')
+            ->orderByDesc('id')
+            ->paginate(self::ROWS_PER_PAGE);
+    }
+
+    /**
+     * The totals above the table. They count every result, not only the page on screen.
+     *
+     * @return array<string, int>
+     */
+    #[Computed]
+    public function totals(): array
+    {
+        return [
+            'Updates' => $this->results()->count(),
+            'Marked done' => $this->results()->where('status', ActivityStatus::Done)->count(),
+            'Marked pending' => $this->results()->where('status', ActivityStatus::Pending)->count(),
+            'People' => $this->results()->distinct()->count('user_id'),
+        ];
+    }
+
+    /**
+     * The choices in the "Activity" box. Switched-off ones are included, because they have history.
+     *
+     * @return Collection<int, Activity>
+     */
+    #[Computed]
+    public function activities(): Collection
+    {
+        return Activity::orderBy('title')->get(['id', 'title']);
+    }
+
+    /**
+     * The choices in the "Person" box.
+     *
+     * @return Collection<int, User>
+     */
+    #[Computed]
+    public function people(): Collection
+    {
+        return User::orderBy('name')->get(['id', 'name']);
+    }
+
+    /**
+     * Download all the results as a CSV file, which opens in Excel.
+     */
+    public function export(): ?StreamedResponse
+    {
+        if ($this->dateProblem() !== null) {
+            return null;
+        }
+
+        return response()->streamDownload(function () {
+            $file = fopen('php://output', 'w');
+
+            if ($file === false) {
+                return;
+            }
+
+            // These three bytes tell Excel the file is UTF-8, so names with accents look right.
+            fwrite($file, "\xEF\xBB\xBF");
+
+            $this->writeRow($file, ['Day', 'Updated at', 'Activity', 'Status', 'Remark', 'Name', 'Staff ID', 'Job title', 'Phone']);
+
+            // lazy() reads a few hundred rows at a time, so a big report does not fill the memory.
+            foreach ($this->results()->with(['activity', 'user'])->orderBy('work_date')->orderBy('id')->lazy(500) as $update) {
+                $this->writeRow($file, [
+                    $update->work_date->toDateString(),
+                    $update->created_at?->format('Y-m-d H:i') ?? '',
+                    $update->activity->title,
+                    $update->status->label(),
+                    $update->remark ?? '',
+                    $update->user->name,
+                    $update->user->staff_id ?? '',
+                    $update->user->job_title ?? '',
+                    $update->user->phone ?? '',
+                ]);
+            }
+
+            fclose($file);
+        }, "activity-report-{$this->from}-to-{$this->to}.csv", ['Content-Type' => 'text/csv']);
+    }
+
+    /**
+     * The search itself. The table, the totals and the download all use it,
+     * so they can never disagree with each other.
+     *
+     * @return Builder<ActivityUpdate>
+     */
+    private function results(): Builder
+    {
+        return ActivityUpdate::query()
+            ->betweenDates($this->from, $this->to)
+            // when() adds a rule only if that filter was chosen.
+            ->when($this->activity, fn (Builder $query, string $id) => $query->where('activity_id', (int) $id))
+            ->when($this->person, fn (Builder $query, string $id) => $query->where('user_id', (int) $id))
+            ->when(ActivityStatus::tryFrom($this->status), fn (Builder $query, ActivityStatus $status) => $query->where('status', $status));
+    }
+
+    /**
+     * Write one line of the CSV file.
+     *
+     * Excel runs any cell that starts with = + - or @ as a formula. Someone could hide
+     * a harmful formula in a remark, so we put a ' in front to make it plain text.
+     *
+     * @param  resource  $file
+     * @param  list<string>  $cells
+     */
+    private function writeRow($file, array $cells): void
+    {
+        $safeCells = array_map(
+            fn (string $cell): string => preg_match('/^[=+\-@\t\r]/', $cell) === 1 ? "'".$cell : $cell,
+            $cells,
+        );
+
+        fputcsv($file, $safeCells, escape: '');
+    }
+}

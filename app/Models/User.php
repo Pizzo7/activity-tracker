@@ -7,6 +7,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -19,6 +20,10 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property int $id
  * @property string $name
  * @property string $email
+ * @property string|null $staff_id
+ * @property string|null $phone
+ * @property string|null $job_title
+ * @property string $role
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -28,12 +33,19 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password'])]
+// NOTE: 'role' is deliberately NOT in this list. If it were, anyone could make
+// themselves an admin by adding a hidden "role" field to a form. Roles are set in code only.
+#[Fillable(['name', 'email', 'password', 'staff_id', 'phone', 'job_title'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    // The two roles in the system. Use these names instead of typing the words by hand.
+    public const ROLE_ADMIN = 'admin';
+
+    public const ROLE_SUPPORT = 'support';
 
     /**
      * Get the attributes that should be cast.
@@ -46,6 +58,24 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Every status update this person has made.
+     *
+     * @return HasMany<ActivityUpdate, $this>
+     */
+    public function activityUpdates(): HasMany
+    {
+        return $this->hasMany(ActivityUpdate::class);
+    }
+
+    /**
+     * Is this person an admin? Admins can manage activities and staff.
+     */
+    public function isAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN;
     }
 
     /**
