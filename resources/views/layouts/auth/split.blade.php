@@ -1,39 +1,34 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white antialiased dark:bg-linear-to-b dark:from-neutral-950 dark:to-neutral-900">
-        <div class="relative grid h-dvh flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0">
-            <div class="bg-muted relative hidden h-full flex-col p-10 text-white lg:flex dark:border-e dark:border-neutral-800">
-                <div class="absolute inset-0 bg-neutral-900"></div>
-                <a href="{{ route('home') }}" class="relative z-20 flex items-center text-lg font-medium" wire:navigate>
-                    <span class="flex h-10 w-10 items-center justify-center rounded-md">
-                        <x-app-logo-icon class="me-2 h-7 fill-current text-white" />
-                    </span>
-                    {{ config('app.name', 'Laravel') }}
-                </a>
-
-                @php
-                    [$message, $author] = str(Illuminate\Foundation\Inspiring::quotes()->random())->explode('-');
-                @endphp
-
-                <div class="relative z-20 mt-auto">
-                    <blockquote class="space-y-2">
-                        <flux:heading size="lg">&ldquo;{{ trim($message) }}&rdquo;</flux:heading>
-                        <footer><flux:heading>{{ trim($author) }}</flux:heading></footer>
-                    </blockquote>
-                </div>
+    <body class="min-h-screen bg-zinc-50 antialiased dark:bg-zinc-900">
+        <div class="grid min-h-dvh lg:grid-cols-[11fr_9fr]">
+            {{-- Left: the photo. Phones do not show it, so the form opens faster. --}}
+            <div class="relative hidden bg-forest lg:block">
+                <img src="{{ asset('images/login.webp') }}" alt="" class="absolute inset-0 size-full object-cover object-[50%_30%]" />
             </div>
-            <div class="w-full lg:p-8">
-                <div class="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
-                    <a href="{{ route('home') }}" class="z-20 flex flex-col items-center gap-2 font-medium lg:hidden" wire:navigate>
-                        <span class="flex h-9 w-9 items-center justify-center rounded-md">
-                            <x-app-logo-icon class="size-9 fill-current text-black dark:text-white" />
-                        </span>
 
-                        <span class="sr-only">{{ config('app.name', 'Laravel') }}</span>
-                    </a>
+            {{-- Right: the form on a card, with soft green curves behind it --}}
+            <div class="relative isolate flex items-center justify-center overflow-hidden p-5 sm:p-10">
+                <svg class="absolute inset-0 -z-10 size-full dark:opacity-40" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#17b45c" />
+                            <stop offset="1" stop-color="#057a35" />
+                        </linearGradient>
+                    </defs>
+                    <path class="fill-white dark:fill-transparent" d="M0 0h600v800H0z" />
+                    <path fill="#86dba6" opacity=".6" d="M600 0v430C470 400 370 250 380 0z" />
+                    <path fill="url(#green)" d="M600 0v210C540 170 500 90 505 0z" />
+                    <path fill="#86dba6" opacity=".6" d="M0 800C40 640 190 560 330 610s230 40 270-60v250z" />
+                    <path fill="url(#green)" d="M230 800c50-90 170-140 370-110v110z" />
+                </svg>
+
+                <div class="login-card w-full max-w-md rounded-3xl p-7 sm:p-10">
+                    <x-app-logo-icon class="mx-auto mb-5 size-14 text-done" />
+
                     {{ $slot }}
                 </div>
             </div>

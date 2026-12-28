@@ -121,6 +121,40 @@ class DailyBoard extends Component
     }
 
     /**
+     * The day line at the top of the board: one lane per person, with a mark for each update.
+     *
+     * @return list<array{name: string, marks: list<array{minute: int, done: bool, label: string}>}>
+     */
+    #[Computed]
+    public function lanes(): array
+    {
+        $lanes = [];
+
+        foreach ($this->activities() as $activity) {
+            foreach ($activity->updates as $update) {
+                $time = $update->created_at;
+
+                // An update saved after midnight has no place on this day's line.
+                if ($time === null || ! $time->isSameDay($this->day())) {
+                    continue;
+                }
+
+                $lanes[$update->user_id]['name'] = $update->user->name;
+                $lanes[$update->user_id]['marks'][] = [
+                    'minute' => $time->hour * 60 + $time->minute,
+                    'done' => $update->status === ActivityStatus::Done,
+                    'label' => "{$time->format('H:i')} {$activity->title}: {$update->status->label()}",
+                ];
+            }
+        }
+
+        // The person who started first comes first.
+        usort($lanes, fn (array $a, array $b): int => min(array_column($a['marks'], 'minute')) <=> min(array_column($b['marks'], 'minute')));
+
+        return $lanes;
+    }
+
+    /**
      * Open the update window for one activity.
      */
     public function startUpdate(int $activityId): void

@@ -45,6 +45,17 @@ test('support staff can update an activity, and who and when are recorded', func
         ->and($update->created_at->format('Y-m-d H:i'))->toBe('2026-12-29 10:00');
 });
 
+test('the day line has one lane per person, with a mark at the time of each update', function () {
+    leaveUpdate($this->activity, $this->ama, '2026-12-29', ActivityStatus::Done, 'Counts match.');
+
+    $lanes = Livewire::actingAs($this->ama)->test(DailyBoard::class)->get('lanes');
+
+    expect($lanes)->toHaveCount(1)
+        ->and($lanes[0]['name'])->toBe('Ama Owusu')
+        ->and($lanes[0]['marks'][0]['minute'])->toBe(600) // 10:00 is 600 minutes after midnight
+        ->and($lanes[0]['marks'][0]['done'])->toBeTrue();
+});
+
 test('a second update is added and the first one is kept', function () {
     leaveUpdate($this->activity, $this->ama, '2026-12-29', ActivityStatus::Pending, 'Waiting for logs.');
 

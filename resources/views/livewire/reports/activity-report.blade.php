@@ -1,15 +1,15 @@
 <section class="mx-auto w-full max-w-6xl space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <flux:heading size="xl" level="1">Reports</flux:heading>
-            <flux:text class="mt-1">Search the history of updates between any two dates.</flux:text>
+            <h1 class="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-white">Reports</h1>
+            <p class="mt-2 text-zinc-600 dark:text-zinc-300">Search the history of updates between any two dates.</p>
         </div>
 
         <flux:button icon="arrow-down-tray" wire:click="export" :disabled="$this->dateProblem !== null">Download CSV</flux:button>
     </div>
 
     {{-- Filters. The results change as soon as one of them changes. --}}
-    <div class="space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+    <div class="space-y-4 rounded-xl bg-white p-5 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700">
         <div class="flex flex-wrap gap-2">
             <flux:button size="sm" wire:click="showLastDays(1)">Today</flux:button>
             <flux:button size="sm" wire:click="showLastDays(7)">Last 7 days</flux:button>
@@ -48,11 +48,11 @@
         <flux:text role="alert" class="font-medium text-amber-700! dark:text-amber-300!">{{ $this->dateProblem }}</flux:text>
     @else
         {{-- Totals --}}
-        <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <dl class="flex flex-wrap gap-x-10 gap-y-3 pt-2">
             @foreach ($this->totals as $label => $number)
-                <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
-                    <dt class="text-sm text-zinc-500 dark:text-zinc-400">{{ $label }}</dt>
-                    <dd class="mt-1 text-2xl font-semibold tabular-nums text-zinc-900 dark:text-white">{{ number_format($number) }}</dd>
+                <div class="flex items-baseline gap-2">
+                    <dd class="text-2xl font-bold text-zinc-900 dark:text-white">{{ number_format($number) }}</dd>
+                    <dt class="text-zinc-600 dark:text-zinc-300">{{ $label }}</dt>
                 </div>
             @endforeach
         </dl>

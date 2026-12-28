@@ -17,10 +17,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $activity_id
  * @property int $user_id
- * @property CarbonInterface $work_date     The day this update belongs to
+ * @property CarbonInterface $work_date The day this update belongs to
  * @property ActivityStatus $status
  * @property string|null $remark
- * @property CarbonInterface|null $created_at  The exact time the update was made
+ * @property CarbonInterface|null $created_at The exact time the update was made
  */
 #[Fillable(['activity_id', 'user_id', 'work_date', 'status', 'remark'])]
 class ActivityUpdate extends Model
@@ -60,7 +60,7 @@ class ActivityUpdate extends Model
      * Only the updates that belong to one day.
      * Use it like this: ActivityUpdate::onDate('2026-12-30')->get()
      *
-     * @param Builder<ActivityUpdate> $query
+     * @param  Builder<ActivityUpdate>  $query
      * @return Builder<ActivityUpdate>
      */
     public function scopeOnDate(Builder $query, string $date): Builder
@@ -72,7 +72,7 @@ class ActivityUpdate extends Model
      * Only the updates between two days, both days included.
      * This powers the report page.
      *
-     * @param Builder<ActivityUpdate> $query
+     * @param  Builder<ActivityUpdate>  $query
      * @return Builder<ActivityUpdate>
      */
     public function scopeBetweenDates(Builder $query, string $from, string $to): Builder

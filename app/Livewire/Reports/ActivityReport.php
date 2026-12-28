@@ -124,10 +124,10 @@ class ActivityReport extends Component
     public function totals(): array
     {
         return [
-            'Updates' => $this->results()->count(),
-            'Marked done' => $this->results()->where('status', ActivityStatus::Done)->count(),
-            'Marked pending' => $this->results()->where('status', ActivityStatus::Pending)->count(),
-            'People' => $this->results()->distinct()->count('user_id'),
+            'updates' => $this->results()->count(),
+            'marked done' => $this->results()->where('status', ActivityStatus::Done)->count(),
+            'marked pending' => $this->results()->where('status', ActivityStatus::Pending)->count(),
+            'people' => $this->results()->distinct()->count('user_id'),
         ];
     }
 

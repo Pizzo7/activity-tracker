@@ -1,18 +1,18 @@
-<section class="mx-auto w-full max-w-4xl space-y-6">
+<section class="mx-auto w-full max-w-6xl space-y-6">
     {{-- Page heading and the "Add" button --}}
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <flux:heading size="xl" level="1">Activities</flux:heading>
-            <flux:text class="mt-1">The daily checklist for the support team.</flux:text>
+            <h1 class="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-white">Activities</h1>
+            <p class="mt-2 text-zinc-600 dark:text-zinc-300">The daily checklist for the support team.</p>
         </div>
 
         <flux:button variant="primary" icon="plus" wire:click="create">Add activity</flux:button>
     </div>
 
     {{-- The list of activities --}}
-    <div class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+    <div class="divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
         @forelse ($this->activities as $activity)
-            <div wire:key="activity-{{ $activity->id }}" class="flex flex-wrap items-start justify-between gap-4 p-4">
+            <div wire:key="activity-{{ $activity->id }}" class="flex flex-wrap items-start justify-between gap-4 py-5">
                 <div class="min-w-0 flex-1 basis-72">
                     <div class="flex flex-wrap items-center gap-2">
                         <flux:heading level="2">{{ $activity->title }}</flux:heading>

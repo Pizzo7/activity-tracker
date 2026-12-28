@@ -23,5 +23,8 @@
     },
     "overrides": {
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+    },
+    "devDependencies": {
+        "@fontsource/schibsted-grotesk": "^6.0.1"
     }
 }

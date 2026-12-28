@@ -58,7 +58,7 @@ class Activity extends Model
      * Shortcut for "only the activities that are switched on".
      * Use it like this: Activity::active()->get()
      *
-     * @param Builder<Activity> $query
+     * @param  Builder<Activity>  $query
      * @return Builder<Activity>
      */
     public function scopeActive(Builder $query): Builder
@@ -71,7 +71,7 @@ class Activity extends Model
      * those switched on and already added by that day, plus any that were
      * updated that day (so a switched-off activity keeps its history).
      *
-     * @param Builder<Activity> $query
+     * @param  Builder<Activity>  $query
      * @return Builder<Activity>
      */
     public function scopeForDay(Builder $query, string $date): Builder
