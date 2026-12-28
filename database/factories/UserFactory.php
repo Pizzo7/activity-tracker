@@ -37,6 +37,14 @@ class UserFactory extends Factory
     }
 
     /**
+     * An admin, who can manage activities and staff.
+     */
+    public function admin(): static
+    {
+        return $this->state(['role' => User::ROLE_ADMIN]);
+    }
+
+    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static

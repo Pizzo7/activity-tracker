@@ -36,6 +36,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Only admins may add, edit or switch off activities.
         Gate::define('manage-activities', fn (User $user): bool => $user->isAdmin());
+
+        // Only admins may add people or change their accounts.
+        Gate::define('manage-staff', fn (User $user): bool => $user->isAdmin());
     }
 
     /**

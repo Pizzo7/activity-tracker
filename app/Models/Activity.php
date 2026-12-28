@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * One standing daily job for the support team,
@@ -52,6 +53,16 @@ class Activity extends Model
     public function updates(): HasMany
     {
         return $this->hasMany(ActivityUpdate::class);
+    }
+
+    /**
+     * The newest status update on this activity.
+     *
+     * @return HasOne<ActivityUpdate, $this>
+     */
+    public function latestUpdate(): HasOne
+    {
+        return $this->hasOne(ActivityUpdate::class)->latestOfMany();
     }
 
     /**

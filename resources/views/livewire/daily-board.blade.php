@@ -52,11 +52,9 @@
 
         @php($isPending = $heading === 'Pending')
 
-        <h2 class="mt-10 flex items-center gap-2.5 text-lg font-semibold text-zinc-900 dark:text-white">
-            <span class="h-5 w-1.5 rounded-sm {{ $isPending ? 'bg-pending' : 'bg-done' }}" aria-hidden="true"></span>
-            {{ $heading }}
-            <span class="font-normal text-zinc-500 dark:text-zinc-400">{{ $activities->count() }}</span>
-        </h2>
+        <div class="mt-10">
+            <x-section-heading :title="$heading" :count="$activities->count()" :color="$isPending ? 'pending' : 'done'" />
+        </div>
 
         <div class="mt-3 divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
             @foreach ($activities as $activity)

@@ -5,13 +5,8 @@ use App\Models\Activity;
 use App\Models\User;
 use Livewire\Livewire;
 
-function admin(): User
-{
-    return User::factory()->create(['role' => User::ROLE_ADMIN]);
-}
-
 test('an admin can open the activities page', function () {
-    $this->actingAs(admin())->get(route('activities.index'))->assertOk();
+    $this->actingAs(User::factory()->admin()->create())->get(route('activities.index'))->assertOk();
 });
 
 test('support staff cannot open the activities page', function () {
@@ -23,7 +18,7 @@ test('guests are sent to the login page', function () {
 });
 
 test('an admin can add an activity', function () {
-    $admin = admin();
+    $admin = User::factory()->admin()->create();
 
     Livewire::actingAs($admin)
         ->test(ManageActivities::class)
@@ -44,7 +39,7 @@ test('an admin can add an activity', function () {
 test('a title is required and must be unique', function () {
     Activity::create(['title' => 'Review logs', 'is_active' => true]);
 
-    Livewire::actingAs(admin())
+    Livewire::actingAs(User::factory()->admin()->create())
         ->test(ManageActivities::class)
         ->call('create')
         ->call('save')
@@ -57,7 +52,7 @@ test('a title is required and must be unique', function () {
 test('an admin can edit an activity and keep its title', function () {
     $activity = Activity::create(['title' => 'Review logs', 'is_active' => true]);
 
-    Livewire::actingAs(admin())
+    Livewire::actingAs(User::factory()->admin()->create())
         ->test(ManageActivities::class)
         ->call('edit', $activity->id)
         ->assertSet('title', 'Review logs')
@@ -71,7 +66,7 @@ test('an admin can edit an activity and keep its title', function () {
 test('an activity is switched off, not deleted', function () {
     $activity = Activity::create(['title' => 'Review logs', 'is_active' => true]);
 
-    Livewire::actingAs(admin())
+    Livewire::actingAs(User::factory()->admin()->create())
         ->test(ManageActivities::class)
         ->call('toggleActive', $activity->id);
 

@@ -49,7 +49,7 @@ class ManageActivities extends Component
     public function activities(): Collection
     {
         return Activity::query()
-            ->with('creator')
+            ->with('latestUpdate.user')
             ->orderByDesc('is_active')
             ->orderBy('title')
             ->get();

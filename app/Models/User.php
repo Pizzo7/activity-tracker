@@ -25,6 +25,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $phone
  * @property string|null $job_title
  * @property string $role
+ * @property bool $is_active
  * @property CarbonInterface|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -34,8 +35,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-// NOTE: 'role' is deliberately NOT in this list. If it were, anyone could make
-// themselves an admin by adding a hidden "role" field to a form. Roles are set in code only.
+// NOTE: 'role' and 'is_active' are deliberately NOT in this list. If they were, someone could
+// make themselves an admin by adding a hidden field to a form. They are set in code only.
 #[Fillable(['name', 'email', 'password', 'staff_id', 'phone', 'job_title'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
@@ -48,6 +49,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     public const ROLE_SUPPORT = 'support';
 
+    // Each role with the name people see.
+    public const ROLES = [
+        self::ROLE_SUPPORT => 'Support staff',
+        self::ROLE_ADMIN => 'Admin',
+    ];
+
     /**
      * Get the attributes that should be cast.
      *
@@ -58,6 +65,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
     }
 

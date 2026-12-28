@@ -1,10 +1,6 @@
-<section class="w-full">
-    @include('partials.settings-heading')
-
-    <flux:heading level="2" class="sr-only">{{ __('Security settings') }}</flux:heading>
-
-    <x-settings.layout :heading="__('Update password')" :subheading="__('Ensure your account is using a long, random password to stay secure')">
-        <form method="POST" wire:submit="updatePassword" class="mt-6 space-y-6">
+<div>
+    <x-settings.layout heading="Update password" subheading="Use a long password that you do not use anywhere else.">
+        <form method="POST" wire:submit="updatePassword" class="space-y-6">
             <flux:input
                 wire:model="current_password"
                 :label="__('Current password')"
@@ -33,14 +29,16 @@
             />
 
             <div class="flex items-center gap-4">
-                <flux:button variant="primary" type="submit" data-test="update-password-button">{{ __('Save') }}</flux:button>
+                <flux:button variant="primary" type="submit" data-test="update-password-button">Save password</flux:button>
             </div>
         </form>
 
         @if ($canManageTwoFactor)
-            <section class="mt-12">
-                <flux:heading>{{ __('Two-factor authentication') }}</flux:heading>
-                <flux:subheading>{{ __('Manage your two-factor authentication settings') }}</flux:subheading>
+            <section class="mt-8 space-y-4 border-t border-zinc-200 pt-6 dark:border-zinc-700">
+                <div>
+                    <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">{{ __('Two-factor authentication') }}</h2>
+                    <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Ask for a code from your phone when you log in, as well as your password.</p>
+                </div>
 
                 <div class="flex flex-col w-full mx-auto space-y-6 text-sm" wire:cloak>
                     @if ($twoFactorEnabled)
@@ -62,10 +60,6 @@
                         </div>
                     @else
                         <div class="space-y-4">
-                            <flux:text variant="subtle">
-                                {{ __('When you enable two-factor authentication, you will be prompted for a secure pin during login. This pin can be retrieved from a TOTP-supported application on your phone.') }}
-                            </flux:text>
-
                             <flux:button
                                 variant="primary"
                                 wire:click="enable"
@@ -324,4 +318,4 @@
             </div>
         </div>
     </flux:modal>
-</section>
+</div>

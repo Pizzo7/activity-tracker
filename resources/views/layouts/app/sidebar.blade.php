@@ -25,6 +25,12 @@
                         Activities
                     </flux:sidebar.item>
                 @endcan
+
+                @can('manage-staff')
+                    <flux:sidebar.item icon="users" :href="route('staff.index')" :current="request()->routeIs('staff.*')" wire:navigate>
+                        Staff
+                    </flux:sidebar.item>
+                @endcan
             </flux:sidebar.nav>
 
             <flux:spacer />

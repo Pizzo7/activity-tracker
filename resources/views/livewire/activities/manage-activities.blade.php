@@ -1,51 +1,54 @@
-<section class="mx-auto w-full max-w-6xl space-y-6">
-    {{-- Page heading and the "Add" button --}}
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-            <h1 class="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-white">Activities</h1>
-            <p class="mt-2 text-zinc-600 dark:text-zinc-300">The daily checklist for the support team.</p>
-        </div>
+@php
+    [$active, $inactive] = $this->activities->partition(fn ($activity) => $activity->is_active);
+@endphp
 
+<section class="mx-auto w-full max-w-6xl">
+    <x-page-header title="Activities" description="The checklist that appears on the daily board every day.">
         <flux:button variant="primary" icon="plus" wire:click="create">Add activity</flux:button>
-    </div>
+    </x-page-header>
 
-    {{-- The list of activities --}}
-    <div class="divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
-        @forelse ($this->activities as $activity)
-            <div wire:key="activity-{{ $activity->id }}" class="flex flex-wrap items-start justify-between gap-4 py-5">
-                <div class="min-w-0 flex-1 basis-72">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <flux:heading level="2">{{ $activity->title }}</flux:heading>
+    @if ($this->activities->isEmpty())
+        <p class="mt-10 rounded-xl border border-dashed border-zinc-300 p-10 text-center text-zinc-600 dark:border-zinc-600 dark:text-zinc-300">
+            No activities yet. Add the first one to start the daily checklist.
+        </p>
+    @endif
 
-                        @if ($activity->is_active)
-                            <flux:badge size="sm" color="green">On</flux:badge>
-                        @else
-                            <flux:badge size="sm" color="zinc">Off</flux:badge>
-                        @endif
-                    </div>
+    @foreach (['On the daily board' => $active, 'Switched off' => $inactive] as $heading => $activities)
+        @continue($activities->isEmpty())
 
-                    @if ($activity->description)
-                        <flux:text class="mt-1">{{ $activity->description }}</flux:text>
-                    @endif
+        <div class="mt-10">
+            <x-section-heading :title="$heading" :count="$activities->count()" :color="$loop->first ? 'done' : 'off'" />
 
-                    @if ($activity->creator)
-                        <flux:text size="sm" class="mt-2">Added by {{ $activity->creator->name }}</flux:text>
-                    @endif
-                </div>
+            <ul class="mt-3 divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+                @foreach ($activities as $activity)
+                    <li wire:key="activity-{{ $activity->id }}" class="grid items-start gap-x-8 gap-y-3 py-5 md:grid-cols-[5fr_3fr_auto]">
+                        <div>
+                            <h3 class="font-semibold text-zinc-900 dark:text-white">{{ $activity->title }}</h3>
+                            @if ($activity->description)
+                                <p class="mt-1 max-w-prose text-sm text-zinc-600 dark:text-zinc-300">{{ $activity->description }}</p>
+                            @endif
+                        </div>
 
-                <div class="flex gap-2">
-                    <flux:button size="sm" wire:click="edit({{ $activity->id }})">Edit</flux:button>
-                    <flux:button size="sm" variant="ghost" wire:click="toggleActive({{ $activity->id }})">
-                        {{ $activity->is_active ? 'Switch off' : 'Switch on' }}
-                    </flux:button>
-                </div>
-            </div>
-        @empty
-            <div class="p-10 text-center">
-                <flux:text>No activities yet. Add the first one to start the daily checklist.</flux:text>
-            </div>
-        @endforelse
-    </div>
+                        <p class="text-sm text-zinc-600 dark:text-zinc-300">
+                            @if ($activity->latestUpdate)
+                                Last updated {{ $activity->latestUpdate->created_at->format('j M, H:i') }}<br>
+                                by {{ $activity->latestUpdate->user->name }}
+                            @else
+                                Never updated
+                            @endif
+                        </p>
+
+                        <div class="flex gap-2 md:w-44">
+                            <flux:button size="sm" wire:click="edit({{ $activity->id }})">Edit</flux:button>
+                            <flux:button size="sm" variant="ghost" wire:click="toggleActive({{ $activity->id }})">
+                                {{ $activity->is_active ? 'Switch off' : 'Switch on' }}
+                            </flux:button>
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endforeach
 
     {{-- The add/edit window. It opens when $showForm is true. --}}
     <flux:modal wire:model.self="showForm" class="w-full max-w-lg">
@@ -58,7 +61,7 @@
 
             <div class="flex justify-end gap-2">
                 <flux:button type="button" variant="ghost" wire:click="$set('showForm', false)">Cancel</flux:button>
-                <flux:button type="submit" variant="primary">Save</flux:button>
+                <flux:button type="submit" variant="primary">Save activity</flux:button>
             </div>
         </form>
     </flux:modal>

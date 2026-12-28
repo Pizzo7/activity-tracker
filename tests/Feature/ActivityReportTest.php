@@ -69,6 +69,18 @@ test('results can be narrowed by person, activity and status', function () {
         ->assertDontSee('First of the month');
 });
 
+test('quick periods set the dates, and filters can be cleared', function () {
+    Livewire::actingAs($this->ama)
+        ->test(ActivityReport::class)
+        ->call('choosePeriod', 'This month')
+        ->assertSet('from', '2026-12-01')
+        ->assertSet('to', '2026-12-29')
+        ->set('status', 'pending')
+        ->call('clearFilters')
+        ->assertSet('status', '')
+        ->assertSee(['First of the month', 'Waiting for export', 'No errors found']);
+});
+
 test('wrong dates show a message instead of an error', function () {
     Livewire::actingAs($this->ama)
         ->test(ActivityReport::class)

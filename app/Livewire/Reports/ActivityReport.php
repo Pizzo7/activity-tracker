@@ -51,7 +51,7 @@ class ActivityReport extends Component
     public function mount(): void
     {
         if ($this->from === '' && $this->to === '') {
-            $this->showLastDays(7);
+            $this->choosePeriod('Last 7 days');
         }
     }
 
@@ -64,22 +64,43 @@ class ActivityReport extends Component
     }
 
     /**
-     * Quick button: the last so many days, including today.
+     * The quick periods, each with its first and last day.
+     *
+     * @return array<string, array{from: string, to: string}>
      */
-    public function showLastDays(int $days): void
+    #[Computed]
+    public function periods(): array
     {
-        $this->from = CarbonImmutable::today()->subDays($days - 1)->toDateString();
-        $this->to = CarbonImmutable::today()->toDateString();
+        $today = CarbonImmutable::today();
+
+        $firstDays = [
+            'Today' => $today,
+            'Last 7 days' => $today->subDays(6),
+            'Last 30 days' => $today->subDays(29),
+            'This month' => $today->startOfMonth(),
+        ];
+
+        return array_map(
+            fn (CarbonImmutable $firstDay): array => ['from' => $firstDay->toDateString(), 'to' => $today->toDateString()],
+            $firstDays,
+        );
+    }
+
+    /**
+     * Runs when a quick period is clicked.
+     */
+    public function choosePeriod(string $name): void
+    {
+        $this->fill($this->periods()[$name] ?? []);
         $this->resetPage();
     }
 
     /**
-     * Quick button: from the 1st of this month until today.
+     * Show everyone, every activity and every status again. The dates stay the same.
      */
-    public function showThisMonth(): void
+    public function clearFilters(): void
     {
-        $this->from = CarbonImmutable::today()->startOfMonth()->toDateString();
-        $this->to = CarbonImmutable::today()->toDateString();
+        $this->reset('activity', 'person', 'status');
         $this->resetPage();
     }
 
