@@ -1,7 +1,7 @@
 {{-- A heading for a group of rows, with a coloured mark and a count. Colours: done, pending or off. --}}
 @props(['title', 'count', 'color' => 'done'])
 
-<h2 class="flex items-center gap-2.5 text-lg font-semibold text-zinc-900 dark:text-white">
+<h2 class="flex items-center gap-2.5 text-xl font-bold text-zinc-900 dark:text-white">
     <span
         aria-hidden="true"
         @class([

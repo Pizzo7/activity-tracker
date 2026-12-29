@@ -22,6 +22,9 @@ class Dashboard extends Component
     // How many days the "Last 7 days" part shows, today included.
     private const DAYS_SHOWN = 7;
 
+    // How many pending activities "Needs attention" shows. The daily board shows them all.
+    public const PENDING_SHOWN = 5;
+
     /**
      * Today's activities, each with today's updates.
      *

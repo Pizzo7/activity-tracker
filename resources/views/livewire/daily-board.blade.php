@@ -11,7 +11,7 @@
     <x-panel>
         <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
             <div>
-                <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">Activities</h2>
+                <h2 class="text-xl font-bold text-zinc-900 dark:text-white">Activities</h2>
                 <p class="mt-0.5 text-sm text-zinc-600 dark:text-zinc-300">
                     {{ $this->day->format('l j F') }}: {{ $done->count() }} of {{ $this->activities->count() }} done
                 </p>
@@ -49,7 +49,7 @@
 
                 <article id="activity-{{ $activity->id }}" wire:key="activity-{{ $activity->id }}" class="scroll-mt-topbar grid items-start gap-x-6 gap-y-3 py-4 lg:grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)_5.5rem]">
                     <div>
-                        <h3 class="font-semibold text-zinc-900 dark:text-white">
+                        <h3 class="font-medium text-zinc-900 dark:text-white">
                             {{ $activity->title }}
                             @unless ($activity->is_active)
                                 <flux:badge size="sm" class="ms-1">Switched off</flux:badge>
@@ -94,25 +94,25 @@
 
     {{-- 2. The handover: every update of the day, with who made it and when --}}
     <x-panel>
-        <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">Updates by the team</h2>
+        <h2 class="text-xl font-bold text-zinc-900 dark:text-white">Updates by the team</h2>
         <p class="mt-0.5 text-sm text-zinc-600 dark:text-zinc-300">{{ $this->day->format('l j F') }}, newest first. Read this at handover.</p>
 
         <div class="mt-4 divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
             @forelse ($this->updates as $update)
                 <div wire:key="update-{{ $update->id }}" class="grid items-start gap-x-6 gap-y-2 py-4 text-sm text-zinc-600 lg:grid-cols-[4rem_minmax(0,1fr)_5rem_14rem] dark:text-zinc-300">
-                    <time datetime="{{ $update->created_at->toIso8601String() }}" class="font-semibold text-zinc-900 dark:text-white">
+                    <time datetime="{{ $update->created_at->toIso8601String() }}" class="font-medium text-zinc-900 dark:text-white">
                         {{ $update->created_at->format($update->created_at->isSameDay($update->work_date) ? 'H:i' : 'j M, H:i') }}
                     </time>
 
                     <div class="min-w-0 break-words">
-                        <p class="font-semibold text-zinc-900 dark:text-white">{{ $update->activity->title }}</p>
+                        <p class="font-medium text-zinc-900 dark:text-white">{{ $update->activity->title }}</p>
                         <p class="mt-0.5">{{ $update->remark ?? 'No remark' }}</p>
                     </div>
 
                     <div><x-status-badge :status="$update->status" /></div>
 
                     <div>
-                        <p class="font-semibold text-zinc-900 dark:text-white">{{ $update->user->name }}</p>
+                        <p class="font-medium text-zinc-900 dark:text-white">{{ $update->user->name }}</p>
                         <p class="mt-0.5">{{ $update->user->job_title }}</p>
                         <p class="mt-0.5 flex flex-wrap gap-x-3">
                             <span>{{ $update->user->staff_id }}</span>

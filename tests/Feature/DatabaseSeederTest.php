@@ -34,8 +34,8 @@ test('the first run fills an empty database with the demo data', function () {
     $this->seed();
 
     expect(User::count())->toBe(3)
-        ->and(Activity::count())->toBe(5)
-        ->and(ActivityUpdate::count())->toBeGreaterThan(20)
+        ->and(Activity::count())->toBe(12)
+        ->and(ActivityUpdate::count())->toBeGreaterThan(700)
         ->and(User::firstWhere('email', 'admin@example.com')->isAdmin())->toBeTrue();
 });
 
@@ -55,7 +55,7 @@ test('B: a renamed activity keeps its new name, and the old one does not come ba
 
     seedAgainLater();
 
-    expect(Activity::count())->toBe(5)
+    expect(Activity::count())->toBe(12)
         ->and(Activity::where('title', ActivitySeeder::ERROR_LOGS)->exists())->toBeFalse()
         ->and($activity->refresh()->title)->toBe('Review all logs')
         ->and($activity->description)->toBe('Changed by the admin.')

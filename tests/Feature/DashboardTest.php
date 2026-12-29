@@ -40,3 +40,14 @@ test('the dashboard counts the work, lists late work first and shows the last 7 
             'Last 7 days', 'Today', '1 of 3', 'Mon 28 Dec', '0 of 3',
         ]);
 });
+
+test('the dashboard shows five pending activities and links to the rest', function () {
+    foreach (['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'] as $title) {
+        Activity::forceCreate(['title' => $title, 'is_active' => true, 'created_at' => '2026-12-01 08:00:00']);
+    }
+
+    Livewire::actingAs(User::factory()->create())
+        ->test(Dashboard::class)
+        ->assertSee(['A1', 'A5', 'See 2 more on the daily board'])
+        ->assertDontSee(['A6', 'A7']);
+});

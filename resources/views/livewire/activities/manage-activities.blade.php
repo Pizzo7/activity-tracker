@@ -23,7 +23,7 @@
                 @foreach ($activities as $activity)
                     <li wire:key="activity-{{ $activity->id }}" class="grid items-start gap-x-8 gap-y-3 py-5 md:grid-cols-[5fr_3fr_auto]">
                         <div>
-                            <h3 class="font-semibold text-zinc-900 dark:text-white">{{ $activity->title }}</h3>
+                            <h3 class="font-medium text-zinc-900 dark:text-white">{{ $activity->title }}</h3>
                             @if ($activity->description)
                                 <p class="mt-1 max-w-prose text-sm text-zinc-600 dark:text-zinc-300">{{ $activity->description }}</p>
                             @endif

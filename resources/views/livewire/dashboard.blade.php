@@ -2,6 +2,7 @@
     $total = $this->activities->count();
     $pending = $this->pending->count();
     $done = $total - $pending;
+    $notShown = $pending - App\Livewire\Dashboard::PENDING_SHOWN;
     $late = $this->pending->whereIn('id', $this->leftPending->keys())->count();
 @endphp
 
@@ -18,14 +19,14 @@
         <x-stat-card label="Staff" :value="$this->staff['total']" :note="trans_choice('{1} :count person updated today|[0,*] :count people updated today', $this->staff['withUpdates'])" icon="users" />
     </dl>
 
-    <div class="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+    <div class="grid gap-6 lg:grid-cols-[3fr_2fr]">
         {{-- 2. What still needs someone. Each row opens that activity on the daily board. --}}
         <x-panel>
-            <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">Needs attention</h2>
+            <h2 class="text-xl font-bold text-zinc-900 dark:text-white">Needs attention</h2>
             <p class="mt-0.5 text-sm text-zinc-600 dark:text-zinc-300">Still pending. Work from earlier days comes first.</p>
 
             <ul class="mt-4 divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
-                @forelse ($this->pending as $activity)
+                @forelse ($this->pending->take(App\Livewire\Dashboard::PENDING_SHOWN) as $activity)
                     @php
                         $today = $activity->updates->last();
                         $earlier = $this->leftPending->get($activity->id);
@@ -34,7 +35,7 @@
                     <li wire:key="pending-{{ $activity->id }}">
                         <a href="{{ route('board') }}#activity-{{ $activity->id }}" class="group flex items-center gap-4 py-3.5">
                             <span class="min-w-0 flex-1">
-                                <span class="block font-semibold text-zinc-900 group-hover:underline dark:text-white">{{ $activity->title }}</span>
+                                <span class="block font-medium text-zinc-900 group-hover:underline dark:text-white">{{ $activity->title }}</span>
                                 <span class="mt-0.5 block text-sm break-words text-zinc-600 dark:text-zinc-300">
                                     @if ($today)
                                         {{ $today->user->name }}: {{ $today->remark }}
@@ -59,14 +60,20 @@
                     </li>
                 @endforelse
             </ul>
+
+            @if ($notShown > 0)
+                <a href="{{ route('board') }}" wire:navigate class="block border-t border-zinc-200 pt-3.5 text-sm font-medium text-zinc-900 underline underline-offset-4 dark:border-zinc-700 dark:text-white">
+                    See {{ $notShown }} more on the daily board
+                </a>
+            @endif
         </x-panel>
 
         {{-- 3. How the week went. Each day opens on the daily board. --}}
-        <x-panel>
-            <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">Last 7 days</h2>
+        <x-panel class="flex flex-col">
+            <h2 class="text-xl font-bold text-zinc-900 dark:text-white">Last 7 days</h2>
             <p class="mt-0.5 text-sm text-zinc-600 dark:text-zinc-300">Activities done each day.</p>
 
-            <ul class="mt-4 space-y-1">
+            <ul class="mt-4 flex flex-1 flex-col justify-between gap-1">
                 @foreach ($this->week as $row)
                     <li>
                         <a href="{{ route('board', ['date' => $row['day']->toDateString()]) }}" wire:navigate class="group flex items-center gap-3 py-1.5 text-sm">

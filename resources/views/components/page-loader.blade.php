@@ -20,6 +20,6 @@
         </svg>
 
         {{-- Only screen readers read this out --}}
-        <p class="sr-only" data-page-loader-text>Loading</p>
+        <p class="page-loader-text" data-page-loader-text>Loading</p>
     </div>
 </div>

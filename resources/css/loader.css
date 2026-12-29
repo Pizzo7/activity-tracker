@@ -69,6 +69,16 @@
     stroke: var(--color-zinc-800);
 }
 
+/* Never visible: only screen readers read it out. */
+.page-loader-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 .page-loader-icon {
     width: 2.5rem;
 }

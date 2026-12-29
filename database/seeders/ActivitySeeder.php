@@ -20,6 +20,23 @@ class ActivitySeeder extends Seeder
 
     public const RECONCILE = 'Reconcile daily transaction totals with the report';
 
+    public const PAYMENTS = 'Check payment gateway response times';
+
+    public const JOBS = 'Verify that scheduled jobs ran on time';
+
+    public const SERVERS = 'Check server disk space and memory';
+
+    public const FAILED_SMS = 'Review failed SMS deliveries';
+
+    public const PORTALS = 'Confirm that customer portals are reachable';
+
+    public const CERTIFICATES = 'Check SSL certificate expiry dates';
+
+    public const TICKETS = 'Review open support tickets';
+
+    // The demo history goes this many days back.
+    public const DAYS_OF_HISTORY = 60;
+
     /**
      * Create the standing daily checklist, but only when there are no activities at all.
      * Existing activities are never changed. If one step fails, no activity is kept.
@@ -45,16 +62,23 @@ class ActivitySeeder extends Seeder
             self::BACKUP => 'Check that last night\'s database backup finished without errors.',
             self::GATEWAY => 'Confirm the SMS gateway is reachable and responding normally.',
             self::RECONCILE => 'Match the day\'s transaction totals in the system with the daily report.',
+            self::PAYMENTS => 'Open the monitoring page and note any response slower than 3 seconds.',
+            self::JOBS => 'Check that every scheduled job finished, and restart any that failed.',
+            self::SERVERS => 'Each server needs at least 20% free disk space and memory below 85%.',
+            self::FAILED_SMS => 'Group the failed messages by network and reason. Report anything unusual.',
+            self::PORTALS => 'Sign in to each portal with the test account and open one page.',
+            self::CERTIFICATES => 'Note any certificate that expires within 30 days.',
+            self::TICKETS => 'Answer new tickets and follow up on those older than 24 hours.',
         ];
 
         foreach ($activities as $title => $description) {
-            // forceCreate lets us pretend it was added a week ago, so the demo has past days to look at.
+            // forceCreate lets us pretend it was added earlier, so the demo has past days to look at.
             Activity::forceCreate([
                 'title' => $title,
                 'description' => $description,
                 'is_active' => true,
                 'created_by' => $adminId,
-                'created_at' => today()->subWeek(),
+                'created_at' => today()->subDays(self::DAYS_OF_HISTORY),
             ]);
         }
     }
