@@ -2,6 +2,12 @@
 
 A web app for an applications support team. The team shares one daily list of activities, records what was done, and hands over unfinished work to the next shift.
 
+**[Open the live site](https://activity-tracker-production-5ff996e3.up.railway.app)** (the login details are shared privately)
+
+![The daily board, with a filter, a search and the status of each activity](docs/images/daily-board.webp)
+
+The [technical documentation](docs/technical-documentation.md) explains the problem, the requirements, the architecture, the database, the design decisions, how each feature works, the security and the known limits.
+
 ## What it does
 
 | Requirement | How the app meets it |
@@ -123,41 +129,6 @@ composer test
 ```
 
 This checks the code style and the types, then runs the tests.
-
-## How the data is organised
-
-- **activities**: the kinds of work, such as "Check SMS gateway connectivity".
-- **activity_updates**: one row for every update, with the activity, the person, the day it belongs to, the status and the remark.
-- **users**: the staff, with their staff ID, phone, job title and role.
-- **notifications**: one row for each person who gets one (the standard Laravel table).
-- **job_titles**: the list of job titles that an admin keeps. A job title says what someone does; the role (admin or support staff) decides what they can do in the app.
-
-The status of an activity on a day is not stored anywhere. It is worked out from the last update of that day, so the status and the history can never disagree.
-
-## Design decisions
-
-- **Updates are only ever added.** The app never changes or deletes one. If Ama marks an activity pending and Kofi later marks it done, both stay. A mistake is corrected with a new update. This gives accountability, honest reports and a clear handover.
-- **Activities are shared, not assigned.** Work passes between shifts, so it must not wait for one person to come back.
-- **Pending work never disappears.** It is carried to the next day, however old it is. If an admin switches off an activity that is still pending, it stays on the board, marked "Switched off", until someone finishes it.
-- **Only you know your password.** A new person gets a temporary password by email. It works for 3 days, and they must choose their own before they can open any page. So an update really comes from the person whose name is on it.
-- **A staff ID is fixed after the first update.** It stands next to every update in the history, so changing it later would confuse old reports. Until then, an admin can correct a mistake.
-- **Not every update sends a notification.** Colleagues hear only when work is left pending, when pending work is finished, and when an activity is added. Notifications can be deleted, because they are only messages; the update itself stays.
-- **Nothing with history is deleted.** Activities and staff are switched off instead, so old reports stay complete. An activity that was added by mistake and never updated can be deleted.
-- **The app asks before it takes something away.** Switching someone or something off, deleting, sending a new password and turning off two-factor authentication open a "No / Yes" window first. Actions that are easy to undo, such as switching on, do not ask: when an app asks too often, people click "Yes" without reading.
-- **Only admins change names.** The name shows who did the work, so staff can change only their own phone number.
-- **The app warns before a mistake.** A page left open overnight moves to the new day before it saves. If a colleague updated the same activity while the form was open, the app says so first.
-- **Admin changes are recorded.** The Activities and Staff pages show who changed what, but never a password.
-- **An update stores two dates.** `work_date` is the day the work belongs to, and `created_at` is the moment it was saved. A night shift can finish yesterday's list after midnight.
-- **Only today and yesterday can be updated.** Older days are read-only, so nobody can rewrite the past.
-
-## Known limits
-
-- The totals in the report count updates, and one activity can have several on the same day. The dashboard and the daily board count activities.
-- If an activity is switched off and on again, the days in between show it as if it was on the list.
-- If an activity is renamed, old reports show the new name.
-- A person's job title and phone are shown as they are today, not as they were when the update was made.
-- If someone with two-factor authentication loses both their phone and their recovery codes, an admin cannot switch it off for them in the app.
-- All times use one time zone, UTC, which is the same as Ghana time.
 
 ## Author
 
