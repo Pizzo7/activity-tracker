@@ -107,6 +107,7 @@ class ManageActivities extends Component
 
         $this->showForm = false;
 
+        $this->dispatch('activities-changed');
         Flux::toast(variant: 'success', text: $message);
     }
 
@@ -119,6 +120,7 @@ class ManageActivities extends Component
 
         $activity->update(['is_active' => ! $activity->is_active]);
 
+        $this->dispatch('activities-changed');
         Flux::toast(
             variant: 'success',
             text: $activity->is_active ? 'Activity switched on.' : 'Activity switched off.',

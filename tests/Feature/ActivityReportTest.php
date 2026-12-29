@@ -35,9 +35,10 @@ test('guests cannot see reports', function () {
 });
 
 test('support staff can open the report, which starts with the last 7 days', function () {
-    $this->actingAs($this->ama)
-        ->get(route('reports.index'))
-        ->assertOk()
+    $this->actingAs($this->ama)->get(route('reports.index'))->assertOk();
+
+    Livewire::actingAs($this->ama)
+        ->test(ActivityReport::class)
         ->assertSee('No errors found')
         ->assertDontSee('Waiting for export');
 });

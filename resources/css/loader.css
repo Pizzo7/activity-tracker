@@ -36,9 +36,10 @@
     font-weight: 600;
 }
 
-/* The menu stays visible while a page opens. */
+/* The menu and the top bar stay visible while a page opens. */
 @media (min-width: 64rem) {
     .page-loader {
+        top: var(--spacing-topbar);
         left: var(--spacing-sidebar);
     }
 }
@@ -50,7 +51,7 @@
 
 .login-card .page-loader {
     position: absolute;
-    left: 0;
+    inset: 0;
     border-radius: inherit;
     background: #ffffff;
     backdrop-filter: none;

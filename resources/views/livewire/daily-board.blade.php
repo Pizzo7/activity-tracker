@@ -1,13 +1,11 @@
 @php
     // An activity is done when its LAST update of the day says done. No update yet means pending.
-    [$done, $pending] = $this->activities->partition(
-        fn ($activity) => $activity->updates->last()?->status === \App\Enums\ActivityStatus::Done
-    );
+    [$done, $pending] = $this->activities->partition(fn ($activity) => $activity->endedDone());
     $total = $this->activities->count();
 @endphp
 
 {{-- The board refreshes itself every 30 seconds, so everyone sees new updates. --}}
-<section class="mx-auto w-full max-w-6xl" wire:poll.30s>
+<section class="mx-auto w-full max-w-6xl" wire:poll.30s="refreshBoard">
     {{-- The day, and how to move to another one --}}
     <header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div>
@@ -60,7 +58,7 @@
             @foreach ($activities as $activity)
                 @php($previous = $this->previousUpdates->get($activity->id))
 
-                <article wire:key="activity-{{ $activity->id }}" class="grid gap-x-10 gap-y-5 py-6 lg:grid-cols-[5fr_7fr]">
+                <article id="activity-{{ $activity->id }}" wire:key="activity-{{ $activity->id }}" class="scroll-mt-topbar grid gap-x-10 gap-y-5 py-6 lg:grid-cols-[5fr_7fr]">
                     {{-- Left: the job --}}
                     <div class="flex items-start justify-between gap-4 lg:block">
                         <div>

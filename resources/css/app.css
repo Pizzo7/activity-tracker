@@ -2,6 +2,7 @@
 @import '../../vendor/livewire/flux/dist/flux.css';
 @import './loader.css';
 @import './sidebar.css';
+@import './top-bar.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -25,8 +26,9 @@
     --color-zinc-900: #131b16;
     --color-zinc-950: #0b110d;
 
-    /* The width of the menu. The page loader uses it too. */
+    /* The width of the menu and the height of the top bar. The page loader uses them too. */
     --spacing-sidebar: 13rem;
+    --spacing-topbar: 4rem;
 
     /* Deep green for the sidebar and login panel. */
     --color-forest: #034d2a;

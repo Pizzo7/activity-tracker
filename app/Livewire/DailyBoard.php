@@ -155,6 +155,14 @@ class DailyBoard extends Component
     }
 
     /**
+     * Runs every 30 seconds, so everyone sees new updates. The bell is told to count again too.
+     */
+    public function refreshBoard(): void
+    {
+        $this->dispatch('activities-changed');
+    }
+
+    /**
      * Open the update window for one activity.
      */
     public function startUpdate(int $activityId): void
@@ -194,6 +202,7 @@ class DailyBoard extends Component
         ]);
 
         $this->showForm = false;
+        $this->dispatch('activities-changed');
 
         Flux::toast(variant: 'success', text: 'Update saved.');
     }

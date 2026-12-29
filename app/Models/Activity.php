@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ActivityStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -63,6 +64,15 @@ class Activity extends Model
     public function latestUpdate(): HasOne
     {
         return $this->hasOne(ActivityUpdate::class)->latestOfMany();
+    }
+
+    /**
+     * Is this activity done? The last of its loaded updates decides, and no update means it is not done.
+     * Load the updates of one day first, in order, and the answer is for that day.
+     */
+    public function endedDone(): bool
+    {
+        return $this->updates->last()?->status === ActivityStatus::Done;
     }
 
     /**

@@ -1,0 +1,79 @@
+/*
+ * The bar at the top of every page. It stays in place while the page scrolls.
+ */
+.top-bar {
+    position: sticky;
+    top: 0;
+    height: var(--spacing-topbar);
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--color-zinc-200);
+    background: #ffffff;
+}
+
+/* Keeps room for the scrollbar on short pages too, so the bar does not jump sideways between pages. */
+html:has(.top-bar) {
+    scrollbar-gutter: stable;
+}
+
+.dark .top-bar {
+    border-color: var(--color-zinc-700);
+    background: var(--color-zinc-800);
+}
+
+/* The round shape suits both the bell and the initials. */
+.top-bar-button {
+    display: flex;
+    align-items: center;
+    border-radius: 50%;
+    color: var(--color-zinc-600);
+    cursor: pointer;
+    transition: background-color 150ms ease-out;
+}
+
+.dark .top-bar-button {
+    color: var(--color-zinc-300);
+}
+
+.top-bar-button:hover,
+[data-open] > .top-bar-button {
+    background: var(--color-zinc-100);
+}
+
+.dark .top-bar-button:hover,
+.dark [data-open] > .top-bar-button {
+    background: var(--color-zinc-700);
+}
+
+.top-bar-button:focus-visible {
+    outline: 2px solid var(--color-done);
+    outline-offset: 2px;
+}
+
+.top-bar-initials {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--color-forest);
+    color: #ffffff;
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+/* How many activities are pending. Amber always means pending in this app. */
+.bell-count {
+    position: absolute;
+    top: 0.125rem;
+    right: 0.125rem;
+    min-width: 1.125rem;
+    padding-inline: 0.25rem;
+    border-radius: 1rem;
+    background: #f2bd3a;
+    color: #131b16;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.125rem;
+    text-align: center;
+}
