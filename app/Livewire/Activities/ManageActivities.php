@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Activities;
 
+use App\Enums\ActivityStatus;
 use App\Models\Activity;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
@@ -113,6 +114,7 @@ class ManageActivities extends Component
 
     /**
      * Switch an activity on or off. We never delete, so old reports stay complete.
+     * If its work is still pending, it stays on the daily board until someone marks it done.
      */
     public function toggleActive(int $id): void
     {
@@ -121,9 +123,10 @@ class ManageActivities extends Component
         $activity->update(['is_active' => ! $activity->is_active]);
 
         $this->dispatch('activities-changed');
-        Flux::toast(
-            variant: 'success',
-            text: $activity->is_active ? 'Activity switched on.' : 'Activity switched off.',
-        );
+        Flux::toast(variant: 'success', text: match (true) {
+            $activity->is_active => 'Activity switched on.',
+            $activity->latestUpdate?->status === ActivityStatus::Pending => 'Activity switched off. It stays on the daily board until its pending work is done.',
+            default => 'Activity switched off.',
+        });
     }
 }

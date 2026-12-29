@@ -160,10 +160,11 @@ return [
     |
     */
 
-    'features' => [
+    'features' => array_filter([
         // Registration is off: this is an internal tool, so accounts are created for staff.
         // Features::registration(),
-        Features::resetPasswords(),
+        // "Forgot password" needs real email. Without it, an admin sets a new password on the Staff page.
+        env('MAIL_MAILER', 'log') === 'log' ? null : Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([
             'confirm' => true,
@@ -174,6 +175,6 @@ return [
         // Features::passkeys([
         //     'confirmPassword' => true,
         // ]),
-    ],
+    ]),
 
 ];

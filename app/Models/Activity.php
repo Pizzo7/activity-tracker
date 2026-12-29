@@ -89,8 +89,10 @@ class Activity extends Model
 
     /**
      * The activities that belong on the board for one day:
-     * those switched on and already added by that day, plus any that were
-     * updated that day (so a switched-off activity keeps its history).
+     * 1. those switched on and already added by that day,
+     * 2. those updated that day (so a switched-off activity keeps its history),
+     * 3. those left pending before that day, even if they are now switched off.
+     *    Unfinished work must never disappear from the handover.
      *
      * @param  Builder<Activity>  $query
      * @return Builder<Activity>
@@ -101,6 +103,7 @@ class Activity extends Model
 
         return $query->where(fn (Builder $query) => $query
             ->where(fn (Builder $query) => $query->active()->where('created_at', '<', $nextDay))
-            ->orWhereHas('updates', fn (Builder $updates) => $updates->onDate($date)));
+            ->orWhereHas('updates', fn (Builder $updates) => $updates->onDate($date))
+            ->orWhereHas('updates', fn (Builder $updates) => $updates->lastBefore($date)->where('status', ActivityStatus::Pending)));
     }
 }

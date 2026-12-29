@@ -6,6 +6,7 @@ use App\Concerns\ChecksDates;
 use App\Enums\ActivityStatus;
 use App\Models\Activity;
 use App\Models\ActivityUpdate;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
@@ -27,10 +28,7 @@ class DailyBoard extends Component
 {
     use ChecksDates;
 
-    // How far back we look for work that was left pending.
-    private const CARRY_OVER_DAYS = 7;
-
-    // The day on screen, like "2026-12-29". It is also in the page address, so a day can be shared as a link.
+    // The day the list shows, like "2026-12-29". It is also in the page address, so a day can be shared as a link.
     #[Url]
     public string $date = '';
 
@@ -90,17 +88,11 @@ class DailyBoard extends Component
     #[Computed]
     public function activities(): Collection
     {
-        return Activity::query()
-            ->forDay($this->date)
-            ->with(['updates' => function (HasMany $updates) {
-                $updates->onDate($this->date)->with('user')->orderBy('id');
-            }])
-            ->orderBy('title')
-            ->get();
+        return $this->activitiesOn($this->date);
     }
 
     /**
-     * The last thing said about each activity in the days before this one.
+     * The last update of each activity before this day.
      * The board uses it to show work that was left pending.
      *
      * @return Collection<int, ActivityUpdate>
@@ -109,49 +101,49 @@ class DailyBoard extends Component
     public function previousUpdates(): Collection
     {
         return ActivityUpdate::query()
-            ->betweenDates(
-                $this->day()->subDays(self::CARRY_OVER_DAYS)->toDateString(),
-                $this->day()->subDay()->toDateString(),
-            )
+            ->lastBefore($this->date)
             ->with('user')
-            ->orderBy('work_date')
-            ->orderBy('id')
             ->get()
-            ->keyBy('activity_id'); // later rows replace earlier ones, so only the last one stays
+            ->keyBy('activity_id');
     }
 
     /**
-     * The day line at the top of the board: one lane per person, with a mark for each update.
+     * Every update the team made for this day, newest first. This is what the next shift reads.
      *
-     * @return list<array{name: string, marks: list<array{minute: int, done: bool, label: string}>}>
+     * @return Collection<int, ActivityUpdate>
      */
     #[Computed]
-    public function lanes(): array
+    public function updates(): Collection
     {
-        $lanes = [];
+        return ActivityUpdate::query()
+            ->onDate($this->date)
+            ->with(['user', 'activity'])
+            ->orderByDesc('id')
+            ->get();
+    }
 
-        foreach ($this->activities() as $activity) {
-            foreach ($activity->updates as $update) {
-                $time = $update->created_at;
+    /**
+     * The numbers at the top of the page. They are always about today, whichever day the list shows.
+     *
+     * @return array{total: int, pending: int, carriedOver: int, done: int, staff: int, staffWithUpdates: int}
+     */
+    #[Computed]
+    public function summary(): array
+    {
+        $today = CarbonImmutable::today()->toDateString();
 
-                // An update saved after midnight has no place on this day's line.
-                if ($time === null || ! $time->isSameDay($this->day())) {
-                    continue;
-                }
+        $activities = $this->activitiesOn($today);
+        $pending = $activities->reject(fn (Activity $activity): bool => $activity->endedDone());
+        $leftPending = ActivityUpdate::lastBefore($today)->where('status', ActivityStatus::Pending)->pluck('activity_id');
 
-                $lanes[$update->user_id]['name'] = $update->user->name;
-                $lanes[$update->user_id]['marks'][] = [
-                    'minute' => $time->hour * 60 + $time->minute,
-                    'done' => $update->status === ActivityStatus::Done,
-                    'label' => "{$time->format('H:i')} {$activity->title}: {$update->status->label()}",
-                ];
-            }
-        }
-
-        // The person who started first comes first.
-        usort($lanes, fn (array $a, array $b): int => min(array_column($a['marks'], 'minute')) <=> min(array_column($b['marks'], 'minute')));
-
-        return $lanes;
+        return [
+            'total' => $activities->count(),
+            'pending' => $pending->count(),
+            'carriedOver' => $pending->whereIn('id', $leftPending)->count(),
+            'done' => $activities->count() - $pending->count(),
+            'staff' => User::where('is_active', true)->count(),
+            'staffWithUpdates' => ActivityUpdate::onDate($today)->distinct()->count('user_id'),
+        ];
     }
 
     /**
@@ -205,6 +197,20 @@ class DailyBoard extends Component
         $this->dispatch('activities-changed');
 
         Flux::toast(variant: 'success', text: 'Update saved.');
+    }
+
+    /**
+     * The activities for one day, each with that day's updates (oldest first).
+     *
+     * @return Collection<int, Activity>
+     */
+    private function activitiesOn(string $date): Collection
+    {
+        return Activity::query()
+            ->forDay($date)
+            ->with(['updates' => fn (HasMany $updates) => $updates->onDate($date)->with('user')->orderBy('id')])
+            ->orderBy('title')
+            ->get();
     }
 
     /**

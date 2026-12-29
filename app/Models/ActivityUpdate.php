@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * One status change on one activity, made by one person at one moment.
@@ -80,5 +81,27 @@ class ActivityUpdate extends Model
         // "Before the next day" includes all of the last day, and lets MySQL use the index.
         return $query->where('work_date', '>=', $from)
             ->where('work_date', '<', CarbonImmutable::parse($to)->addDay()->toDateString());
+    }
+
+    /**
+     * Only the last update of each activity before one day, however long ago it was.
+     * It tells us how the work was left. This powers the handover.
+     *
+     * @param  Builder<ActivityUpdate>  $query
+     * @return Builder<ActivityUpdate>
+     */
+    public function scopeLastBefore(Builder $query, string $date): Builder
+    {
+        // "Keep an update only if no newer one exists." Newer means a later day, or later on the same day.
+        return $query->where('activity_updates.work_date', '<', $date)
+            ->whereNotExists(fn (QueryBuilder $newer) => $newer
+                ->from('activity_updates as newer')
+                ->whereColumn('newer.activity_id', 'activity_updates.activity_id')
+                ->where('newer.work_date', '<', $date)
+                ->where(fn (QueryBuilder $newer) => $newer
+                    ->whereColumn('newer.work_date', '>', 'activity_updates.work_date')
+                    ->orWhere(fn (QueryBuilder $newer) => $newer
+                        ->whereColumn('newer.work_date', 'activity_updates.work_date')
+                        ->whereColumn('newer.id', '>', 'activity_updates.id'))));
     }
 }

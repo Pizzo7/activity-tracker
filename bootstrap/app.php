@@ -13,6 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Online, the host receives the secure (https) request and passes it on to the app.
+        // Trusting the host lets the app know the visitor's real address and that the page is secure.
+        $middleware->trustProxies(at: '*');
+
         $middleware->web(append: [EnsureAccountIsActive::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

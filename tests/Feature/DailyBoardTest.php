@@ -45,15 +45,28 @@ test('support staff can update an activity, and who and when are recorded', func
         ->and($update->created_at->format('Y-m-d H:i'))->toBe('2026-12-29 10:00');
 });
 
-test('the day line has one lane per person, with a mark at the time of each update', function () {
+test('the handover list shows every update of the day, newest first', function () {
+    leaveUpdate($this->activity, $this->ama, '2026-12-29', ActivityStatus::Pending, 'Waiting for logs.');
     leaveUpdate($this->activity, $this->ama, '2026-12-29', ActivityStatus::Done, 'Counts match.');
 
-    $lanes = Livewire::actingAs($this->ama)->test(DailyBoard::class)->get('lanes');
+    Livewire::actingAs($this->ama)
+        ->test(DailyBoard::class)
+        ->assertSeeInOrder(['Updates by the team', 'Counts match.', 'Ama Owusu', 'Waiting for logs.', 'Ama Owusu']);
+});
 
-    expect($lanes)->toHaveCount(1)
-        ->and($lanes[0]['name'])->toBe('Ama Owusu')
-        ->and($lanes[0]['marks'][0]['minute'])->toBe(600) // 10:00 is 600 minutes after midnight
-        ->and($lanes[0]['marks'][0]['done'])->toBeTrue();
+test('the summary counts pending, carried over and finished work, and the staff', function () {
+    $finished = Activity::forceCreate(['title' => 'Review logs', 'is_active' => true, 'created_at' => '2026-12-01 08:00:00']);
+    User::factory()->create(['is_active' => false]); // switched off, so not counted
+
+    leaveUpdate($this->activity, $this->ama, '2026-12-28', ActivityStatus::Pending, 'Vendor has not replied.');
+    leaveUpdate($finished, $this->ama, '2026-12-29', ActivityStatus::Done, 'No errors.');
+
+    Livewire::actingAs($this->ama)
+        ->test(DailyBoard::class)
+        ->assertSeeTextInOrder(['Activities', '2', 'Pending', '1', '1 from earlier days', 'Done', '50%', '1 of 2 done', 'Staff', '1', '1 made updates today'])
+        // The list can show another day, but the summary stays on today.
+        ->set('date', '2026-12-28')
+        ->assertSeeTextInOrder(['50%', '1 of 2 done', 'Monday 28 December: 0 of 2 done']);
 });
 
 test('a second update is added and the first one is kept', function () {
@@ -135,6 +148,33 @@ test('a switched-off activity leaves the board but keeps its old days', function
         ->assertDontSee('Check SMS count')
         ->set('date', '2026-12-28')
         ->assertSee('Check SMS count');
+});
+
+test('unfinished work stays in the handover after its activity is switched off, until it is done', function () {
+    leaveUpdate($this->activity, $this->ama, '2026-12-10', ActivityStatus::Pending, 'Vendor has not replied.');
+    $this->activity->update(['is_active' => false]);
+
+    // It is still here 19 days later, clearly marked, and can be finished.
+    Livewire::actingAs($this->ama)
+        ->test(DailyBoard::class)
+        ->assertSee(['Check SMS count', 'Switched off', 'Left pending on Thu 10 Dec', 'Vendor has not replied.'])
+        ->call('startUpdate', $this->activity->id)
+        ->call('saveUpdate')
+        ->assertHasNoErrors()
+        ->assertSee('1 of 1 done');
+
+    // The next day, nothing is left to hand over.
+    $this->travelTo('2026-12-30 08:00:00');
+
+    Livewire::actingAs($this->ama)->test(DailyBoard::class)->assertDontSee('Check SMS count');
+});
+
+test('the last update decides, so work finished later is not shown as pending', function () {
+    leaveUpdate($this->activity, $this->ama, '2026-12-27', ActivityStatus::Pending, 'Still waiting.');
+    leaveUpdate($this->activity, $this->ama, '2026-12-28', ActivityStatus::Done, 'All good.');
+    $this->activity->update(['is_active' => false]);
+
+    Livewire::actingAs($this->ama)->test(DailyBoard::class)->assertDontSee('Check SMS count');
 });
 
 test('an activity does not appear on days before it was added', function () {

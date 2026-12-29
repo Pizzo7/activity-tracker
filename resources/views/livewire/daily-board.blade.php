@@ -1,126 +1,135 @@
 @php
-    // An activity is done when its LAST update of the day says done. No update yet means pending.
+    // Pending activities come first, because they still need someone.
     [$done, $pending] = $this->activities->partition(fn ($activity) => $activity->endedDone());
-    $total = $this->activities->count();
+    $today = $this->summary;
 @endphp
 
 {{-- The board refreshes itself every 30 seconds, so everyone sees new updates. --}}
-<section class="mx-auto w-full max-w-6xl" wire:poll.30s="refreshBoard">
-    {{-- The day, and how to move to another one --}}
-    <header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-        <div>
-            <h1 class="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-white">
-                {{ $this->day->format('l j F') }}
-            </h1>
-            <p class="mt-2 text-zinc-600 dark:text-zinc-300">
-                @if ($total === 0)
-                    There were no activities on this day.
-                @elseif ($pending->isEmpty())
-                    {{ $done->count() }} of {{ $total }} done. Nothing left to hand over.
-                @else
-                    {{ $done->count() }} of {{ $total }} done, <span class="font-semibold text-pending-ink">{{ $pending->count() }} still pending</span>
-                @endif
+<section class="mx-auto w-full max-w-6xl space-y-6" wire:poll.30s="refreshBoard">
+    <x-page-header title="Daily board" :description="'Today is '.today()->format('l j F Y')" />
+
+    {{-- Today in four numbers --}}
+    <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <x-stat-card label="Activities" :value="$today['total']" note="on today's list" icon="clipboard-document-list" />
+        <x-stat-card label="Pending" :value="$today['pending']" :note="$today['carriedOver'].' from earlier days'" icon="clock" color="pending" />
+        <x-stat-card label="Done" :value="round($today['done'] / max($today['total'], 1) * 100).'%'" :note="$today['done'].' of '.$today['total'].' done'" icon="check-circle" color="done" />
+        <x-stat-card label="Staff" :value="$today['staff']" :note="$today['staffWithUpdates'].' made updates today'" icon="users" />
+    </dl>
+
+    {{-- 1. The activities: what is done and what still needs someone --}}
+    <x-panel>
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+            <div>
+                <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">Activities</h2>
+                <p class="mt-0.5 text-sm text-zinc-600 dark:text-zinc-300">
+                    {{ $this->day->format('l j F') }}: {{ $done->count() }} of {{ $this->activities->count() }} done
+                </p>
+            </div>
+
+            {{-- The day to show. It changes both lists below. --}}
+            <div class="flex items-center gap-2">
+                <flux:button icon="chevron-left" aria-label="Previous day" wire:click="$set('date', '{{ $this->day->subDay()->toDateString() }}')" />
+                <flux:input type="date" aria-label="Choose a day" wire:model.live="date" max="{{ today()->toDateString() }}" />
+                <flux:button icon="chevron-right" aria-label="Next day" :disabled="$this->day->isToday()" wire:click="$set('date', '{{ $this->day->addDay()->toDateString() }}')" />
+            </div>
+        </div>
+
+        @unless ($this->isOpen)
+            <p class="mt-4 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
+                <flux:icon.lock-closed variant="micro" />
+                This day is closed. You can read it, but not change it.
             </p>
-        </div>
+        @endunless
 
-        <div class="flex items-center gap-2">
-            <flux:button icon="chevron-left" aria-label="Previous day" wire:click="$set('date', '{{ $this->day->subDay()->toDateString() }}')" />
-            <flux:input type="date" aria-label="Choose a day" wire:model.live="date" max="{{ today()->toDateString() }}" />
-            <flux:button icon="chevron-right" aria-label="Next day" :disabled="$this->day->isToday()" wire:click="$set('date', '{{ $this->day->addDay()->toDateString() }}')" />
-        </div>
-    </header>
+        <div class="mt-4 divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+            {{-- Column names, for wide screens only --}}
+            <div class="hidden gap-x-6 py-2.5 text-sm text-zinc-600 lg:grid lg:grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)_5.5rem] dark:text-zinc-300" aria-hidden="true">
+                <span>What to do</span>
+                <span>Status</span>
+                <span>Last update</span>
+            </div>
 
-    {{-- The day line: who worked when --}}
-    @if ($this->lanes !== [])
-        <div class="mt-8 rounded-xl bg-white px-5 py-4 text-zinc-700 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-700">
-            <x-day-line :lanes="$this->lanes" :now="$this->day->isToday() ? now()->hour * 60 + now()->minute : null" />
-        </div>
-    @endif
+            @forelse ($pending->concat($done) as $activity)
+                @php
+                    $last = $activity->updates->last();
+                    $status = $last?->status ?? \App\Enums\ActivityStatus::Pending;
+                    $previous = $this->previousUpdates->get($activity->id);
+                @endphp
 
-    @unless ($this->isOpen)
-        <p class="mt-6 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
-            <flux:icon.lock-closed variant="micro" />
-            This day is closed. You can read it, but not change it.
-        </p>
-    @endunless
-
-    {{-- The logbook. Pending comes first, because that is what the next person needs to see. --}}
-    @foreach (['Pending' => $pending, 'Done' => $done] as $heading => $activities)
-        @continue($activities->isEmpty())
-
-        @php($isPending = $heading === 'Pending')
-
-        <div class="mt-10">
-            <x-section-heading :title="$heading" :count="$activities->count()" :color="$isPending ? 'pending' : 'done'" />
-        </div>
-
-        <div class="mt-3 divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
-            @foreach ($activities as $activity)
-                @php($previous = $this->previousUpdates->get($activity->id))
-
-                <article id="activity-{{ $activity->id }}" wire:key="activity-{{ $activity->id }}" class="scroll-mt-topbar grid gap-x-10 gap-y-5 py-6 lg:grid-cols-[5fr_7fr]">
-                    {{-- Left: the job --}}
-                    <div class="flex items-start justify-between gap-4 lg:block">
-                        <div>
-                            <h3 class="font-semibold text-zinc-900 dark:text-white">{{ $activity->title }}</h3>
-                            @if ($activity->description)
-                                <p class="mt-1 max-w-prose text-sm text-zinc-600 dark:text-zinc-300">{{ $activity->description }}</p>
-                            @endif
-                        </div>
-
-                        @if ($this->isOpen)
-                            <flux:button size="sm" class="shrink-0 lg:mt-4" :variant="$isPending ? 'primary' : 'outline'" wire:click="startUpdate({{ $activity->id }})">
-                                Update
-                            </flux:button>
+                <article id="activity-{{ $activity->id }}" wire:key="activity-{{ $activity->id }}" class="scroll-mt-topbar grid items-start gap-x-6 gap-y-3 py-4 lg:grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)_5.5rem]">
+                    <div>
+                        <h3 class="font-semibold text-zinc-900 dark:text-white">
+                            {{ $activity->title }}
+                            @unless ($activity->is_active)
+                                <flux:badge size="sm" class="ms-1">Switched off</flux:badge>
+                            @endunless
+                        </h3>
+                        @if ($activity->description)
+                            <p class="mt-0.5 text-sm text-zinc-600 dark:text-zinc-300">{{ $activity->description }}</p>
                         @endif
                     </div>
 
-                    {{-- Right: what happened, by whom and when --}}
-                    <div class="space-y-5">
-                        {{-- Work left pending on an earlier day, shown until someone updates it --}}
-                        @if ($activity->updates->isEmpty() && $previous?->status === \App\Enums\ActivityStatus::Pending)
-                            <div class="rounded-lg bg-pending/15 px-4 py-3 text-sm text-zinc-900 dark:text-white">
-                                <p class="font-semibold text-pending-ink">Left pending on {{ $previous->work_date->format('D j M') }} by {{ $previous->user->name }}</p>
-                                <p class="mt-1">{{ $previous->remark }}</p>
-                                <p class="mt-1 text-zinc-600 dark:text-zinc-300">{{ $previous->user->phone }}</p>
-                            </div>
-                        @elseif ($activity->updates->isEmpty())
-                            <p class="text-sm text-zinc-500 dark:text-zinc-400">No updates yet.</p>
+                    <div><x-status-badge :status="$status" /></div>
+
+                    {{-- The last thing said about it. Work left pending on an earlier day shows until someone updates it. --}}
+                    <div class="min-w-0 text-sm break-words text-zinc-600 dark:text-zinc-300">
+                        @if ($last)
+                            <p class="text-zinc-900 dark:text-white">{{ $last->remark ?? 'No remark' }}</p>
+                            <p class="mt-0.5">{{ $last->user->name }}, {{ $last->created_at->format('H:i') }}</p>
+                        @elseif ($previous?->status === \App\Enums\ActivityStatus::Pending)
+                            <p class="text-zinc-900 dark:text-white">{{ $previous->remark }}</p>
+                            <p class="mt-0.5 font-medium text-pending-ink">Left pending on {{ $previous->work_date->format('D j M') }} by {{ $previous->user->name }}</p>
+                            <p class="mt-0.5">{{ $previous->user->phone }}</p>
+                        @else
+                            <p>No update yet</p>
                         @endif
-
-                        @foreach ($activity->updates as $update)
-                            <div wire:key="update-{{ $update->id }}" class="flex gap-4">
-                                <time datetime="{{ $update->created_at->toIso8601String() }}" class="w-12 shrink-0 font-semibold text-zinc-900 dark:text-white">
-                                    {{ $update->created_at->format('H:i') }}
-                                </time>
-
-                                <div class="min-w-0 flex-1 text-sm">
-                                    <p class="text-zinc-700 dark:text-zinc-200">
-                                        <span class="font-semibold text-zinc-900 dark:text-white">{{ $update->user->name }}</span>
-                                        marked it
-                                        <span class="font-semibold {{ $update->status === \App\Enums\ActivityStatus::Done ? 'text-done' : 'text-pending-ink' }}">{{ strtolower($update->status->label()) }}</span>
-                                        @if (! $update->created_at->isSameDay($update->work_date))
-                                            on {{ $update->created_at->format('D j M') }}
-                                        @endif
-                                    </p>
-
-                                    @if ($update->remark)
-                                        <p class="mt-1 text-base break-words text-zinc-900 dark:text-white">{{ $update->remark }}</p>
-                                    @endif
-
-                                    <p class="mt-1.5 flex flex-wrap gap-x-4 text-zinc-500 dark:text-zinc-400">
-                                        @foreach (array_filter([$update->user->job_title, $update->user->staff_id, $update->user->phone]) as $detail)
-                                            <span>{{ $detail }}</span>
-                                        @endforeach
-                                    </p>
-                                </div>
-                            </div>
-                        @endforeach
                     </div>
+
+                    @if ($this->isOpen)
+                        <flux:button size="sm" class="w-full" :variant="$status === \App\Enums\ActivityStatus::Done ? 'outline' : 'primary'" wire:click="startUpdate({{ $activity->id }})">
+                            Update
+                        </flux:button>
+                    @endif
                 </article>
-            @endforeach
+            @empty
+                <p class="py-6 text-zinc-600 dark:text-zinc-300">There were no activities on this day.</p>
+            @endforelse
         </div>
-    @endforeach
+    </x-panel>
+
+    {{-- 2. The handover: every update of the day, with who made it and when --}}
+    <x-panel>
+        <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">Updates by the team</h2>
+        <p class="mt-0.5 text-sm text-zinc-600 dark:text-zinc-300">{{ $this->day->format('l j F') }}, newest first. Read this at handover.</p>
+
+        <div class="mt-4 divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+            @forelse ($this->updates as $update)
+                <div wire:key="update-{{ $update->id }}" class="grid items-start gap-x-6 gap-y-2 py-4 text-sm text-zinc-600 lg:grid-cols-[4rem_minmax(0,1fr)_5rem_14rem] dark:text-zinc-300">
+                    <time datetime="{{ $update->created_at->toIso8601String() }}" class="font-semibold text-zinc-900 dark:text-white">
+                        {{ $update->created_at->format($update->created_at->isSameDay($update->work_date) ? 'H:i' : 'j M, H:i') }}
+                    </time>
+
+                    <div class="min-w-0 break-words">
+                        <p class="font-semibold text-zinc-900 dark:text-white">{{ $update->activity->title }}</p>
+                        <p class="mt-0.5">{{ $update->remark ?? 'No remark' }}</p>
+                    </div>
+
+                    <div><x-status-badge :status="$update->status" /></div>
+
+                    <div>
+                        <p class="font-semibold text-zinc-900 dark:text-white">{{ $update->user->name }}</p>
+                        <p class="mt-0.5">{{ $update->user->job_title }}</p>
+                        <p class="mt-0.5 flex flex-wrap gap-x-3">
+                            <span>{{ $update->user->staff_id }}</span>
+                            <span>{{ $update->user->phone }}</span>
+                        </p>
+                    </div>
+                </div>
+            @empty
+                <p class="py-6 text-sm text-zinc-600 dark:text-zinc-300">No updates yet. They appear here as soon as someone saves one.</p>
+            @endforelse
+        </div>
+    </x-panel>
 
     {{-- The update window. It opens when $showForm is true. --}}
     <flux:modal wire:model.self="showForm" class="w-full max-w-lg">

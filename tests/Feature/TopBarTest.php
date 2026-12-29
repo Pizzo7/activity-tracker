@@ -38,3 +38,11 @@ test('the bell lists pending work with the last remark, and clears it when it is
     ActivityUpdate::create([...$update, 'status' => ActivityStatus::Done]);
     $bell->dispatch('activities-changed')->assertDontSee('Check SMS count')->assertSee('Nothing is pending.');
 });
+
+test('the menu shows which type of user is logged in', function () {
+    $this->actingAs($this->ama)->get(route('dashboard'))->assertSeeTextInOrder(['Activity Tracker', 'Support staff', 'Daily board']);
+
+    $this->ama->forceFill(['role' => User::ROLE_ADMIN])->save();
+
+    $this->get(route('dashboard'))->assertSeeTextInOrder(['Activity Tracker', 'Admin', 'Daily board']);
+});

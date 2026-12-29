@@ -86,7 +86,7 @@
                                 </flux:table.cell>
                                 <flux:table.cell class="min-w-48 whitespace-normal align-top">{{ $update->activity->title }}</flux:table.cell>
                                 <flux:table.cell class="align-top">
-                                    <flux:badge size="sm" color="{{ $update->status === \App\Enums\ActivityStatus::Done ? 'green' : 'amber' }}">{{ $update->status->label() }}</flux:badge>
+                                    <x-status-badge :status="$update->status" />
                                 </flux:table.cell>
                                 <flux:table.cell class="min-w-56 whitespace-normal break-words align-top">{{ $update->remark ?? '-' }}</flux:table.cell>
                                 <flux:table.cell class="align-top">

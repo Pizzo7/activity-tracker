@@ -19,7 +19,9 @@ function showLoader(text) {
 
 function hideLoader() {
     clearTimeout(timer);
-    document.querySelector('[data-page-loader]').hidden = true;
+
+    // Error pages have no loader.
+    document.querySelector('[data-page-loader]')?.setAttribute('hidden', '');
 }
 
 // Normal forms, such as signing in and out. Livewire forms cancel the event, so they are skipped.

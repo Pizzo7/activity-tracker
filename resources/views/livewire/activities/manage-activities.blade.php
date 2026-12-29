@@ -16,10 +16,10 @@
     @foreach (['On the daily board' => $active, 'Switched off' => $inactive] as $heading => $activities)
         @continue($activities->isEmpty())
 
-        <div class="mt-10">
+        <x-panel class="mt-6">
             <x-section-heading :title="$heading" :count="$activities->count()" :color="$loop->first ? 'done' : 'off'" />
 
-            <ul class="mt-3 divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+            <ul class="mt-4 divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
                 @foreach ($activities as $activity)
                     <li wire:key="activity-{{ $activity->id }}" class="grid items-start gap-x-8 gap-y-3 py-5 md:grid-cols-[5fr_3fr_auto]">
                         <div>
@@ -47,7 +47,7 @@
                     </li>
                 @endforeach
             </ul>
-        </div>
+        </x-panel>
     @endforeach
 
     {{-- The add/edit window. It opens when $showForm is true. --}}

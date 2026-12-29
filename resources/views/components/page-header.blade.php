@@ -3,9 +3,9 @@
 
 <header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
     <div>
-        <h1 class="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-white">{{ $title }}</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{{ $title }}</h1>
         @if ($description)
-            <p class="mt-2 text-zinc-600 dark:text-zinc-300">{{ $description }}</p>
+            <p class="mt-1 text-zinc-600 dark:text-zinc-300">{{ $description }}</p>
         @endif
     </div>
 

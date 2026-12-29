@@ -10,10 +10,10 @@
     @foreach (['Can log in' => $active, 'Switched off' => $inactive] as $heading => $people)
         @continue($people->isEmpty())
 
-        <div class="mt-10">
+        <x-panel class="mt-6">
             <x-section-heading :title="$heading" :count="$people->count()" :color="$loop->first ? 'done' : 'off'" />
 
-            <ul class="mt-3 divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+            <ul class="mt-4 divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
                 @foreach ($people as $person)
                     <li wire:key="person-{{ $person->id }}" class="grid items-center gap-x-8 gap-y-3 py-4 md:grid-cols-[4fr_4fr_auto]">
                         <div class="flex min-w-0 items-center gap-4">
@@ -48,7 +48,7 @@
                     </li>
                 @endforeach
             </ul>
-        </div>
+        </x-panel>
     @endforeach
 
     {{-- The add/edit window. It opens when $showForm is true. --}}
