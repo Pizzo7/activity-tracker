@@ -29,7 +29,14 @@
                     <x-icon-button icon="pencil-square" name="Rename" :of="$jobTitle->name" wire:click="edit({{ $jobTitle->id }})" />
                     {{-- A title that someone has cannot be removed. --}}
                     @if ($jobTitle->users_count === 0)
-                        <x-icon-button icon="trash" name="Remove" :of="$jobTitle->name" wire:click="delete({{ $jobTitle->id }})" />
+                        <x-ask-first
+                            :question="'Remove '.$jobTitle->name.'?'"
+                            text="Nobody has this job title, so no person changes."
+                            yes="Yes, remove"
+                            :run="'delete('.$jobTitle->id.')'"
+                        >
+                            <x-icon-button icon="trash" name="Remove" :of="$jobTitle->name" />
+                        </x-ask-first>
                     @endif
                 </div>
             </li>

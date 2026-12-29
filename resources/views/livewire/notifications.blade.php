@@ -11,7 +11,14 @@
             <div class="flex flex-wrap gap-2">
                 <flux:button size="sm" icon="check" wire:click="markAllAsRead" :disabled="$this->unread === 0">Mark all as read</flux:button>
                 @if ($this->notifications->total() > 0)
-                    <flux:button size="sm" variant="ghost" icon="trash" wire:click="clear" wire:confirm="Delete all your notifications? The updates themselves stay in the reports.">Clear all</flux:button>
+                    <x-ask-first
+                        question="Delete all your notifications?"
+                        text="You cannot undo this. The updates themselves stay in the reports."
+                        yes="Yes, delete all"
+                        run="clear()"
+                    >
+                        <flux:button size="sm" variant="ghost" icon="trash">Clear all</flux:button>
+                    </x-ask-first>
                 @endif
             </div>
         </div>

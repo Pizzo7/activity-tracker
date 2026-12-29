@@ -24,7 +24,14 @@
             >
                 <x-slot:action>
                     @if ($twoFactorEnabled)
-                        <flux:button variant="danger" wire:click="disable">Disable 2FA</flux:button>
+                        <x-ask-first
+                            question="Switch off two-factor authentication?"
+                            text="After this, your password alone is enough to log in. Your account is less safe."
+                            yes="Yes, switch off"
+                            run="disable()"
+                        >
+                            <flux:button>Disable 2FA</flux:button>
+                        </x-ask-first>
                     @else
                         <flux:button wire:click="enable">Enable 2FA</flux:button>
                     @endif

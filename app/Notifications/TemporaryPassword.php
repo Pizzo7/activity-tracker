@@ -29,18 +29,11 @@ class TemporaryPassword extends Notification
         $app = config('app.name');
 
         return (new MailMessage)
-            ->success() // a green button
             ->subject($this->isNewAccount ? "Your {$app} account" : "Your new {$app} password")
-            ->greeting("Hello {$user->name},")
-            ->line($this->isNewAccount
-                ? "An account has been made for you on {$app}. These are your login details:"
-                : "An admin has made a new password for you on {$app}. Your old password no longer works. These are your login details:")
-            ->line("**Email:** {$user->email}")
-            ->line("**Temporary password:** {$this->password}")
-            ->action('Sign in', route('login'))
-            ->line('When you sign in, you will choose your own password. Only you will know it.')
-            ->line('The temporary password works until '.$user->temporary_password_until?->format('l j F, H:i').'.')
-            ->line('If you did not expect this email, tell your team lead.')
-            ->salutation($app);
+            ->markdown('emails.temporary-password', [
+                'user' => $user,
+                'password' => $this->password,
+                'isNewAccount' => $this->isNewAccount,
+            ]);
     }
 }

@@ -83,10 +83,28 @@
 
                             <div class="flex gap-1">
                                 <x-icon-button icon="pencil-square" name="Edit" :of="$activity->title" wire:click="edit({{ $activity->id }})" />
-                                <x-icon-button icon="power" :name="$activity->is_active ? 'Switch off' : 'Switch on'" :of="$activity->title" wire:click="toggleActive({{ $activity->id }})" />
+                                @if ($activity->is_active)
+                                    <x-ask-first
+                                        :question="'Switch off '.$activity->title.'?'"
+                                        text="It leaves the daily board. If its work is still pending, it stays there until someone marks it done. Its history is kept."
+                                        yes="Yes, switch off"
+                                        :run="'toggleActive('.$activity->id.')'"
+                                    >
+                                        <x-icon-button icon="power" name="Switch off" :of="$activity->title" />
+                                    </x-ask-first>
+                                @else
+                                    <x-icon-button icon="power" name="Switch on" :of="$activity->title" wire:click="toggleActive({{ $activity->id }})" />
+                                @endif
                                 {{-- Only an activity without any history can be deleted. --}}
                                 @unless ($activity->latestUpdate)
-                                    <x-icon-button icon="trash" name="Delete" :of="$activity->title" wire:click="delete({{ $activity->id }})" wire:confirm="Delete this activity? It has no updates, so no history is lost." />
+                                    <x-ask-first
+                                        :question="'Delete '.$activity->title.'?'"
+                                        text="You cannot undo this. It has no updates, so no history is lost."
+                                        yes="Yes, delete"
+                                        :run="'delete('.$activity->id.')'"
+                                    >
+                                        <x-icon-button icon="trash" name="Delete" :of="$activity->title" />
+                                    </x-ask-first>
                                 @endunless
                             </div>
                         </article>

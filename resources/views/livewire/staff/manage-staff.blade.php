@@ -70,9 +70,19 @@
 
                     <div class="flex gap-1">
                         <x-icon-button icon="pencil-square" name="Edit" :of="$person->name" wire:click="edit({{ $person->id }})" />
-                        @unless ($person->is(auth()->user()))
-                            <x-icon-button icon="power" :name="$person->is_active ? 'Switch off' : 'Switch on'" :of="$person->name" wire:click="toggleActive({{ $person->id }})" />
-                        @endunless
+                        {{-- Nobody can switch off their own account, so there the button is missing. --}}
+                        @if ($person->is_active && $person->isNot(auth()->user()))
+                            <x-ask-first
+                                :question="'Switch off '.$person->name.'?'"
+                                text="They are logged out and cannot log in again until you switch them on. Their history is kept."
+                                yes="Yes, switch off"
+                                :run="'toggleActive('.$person->id.')'"
+                            >
+                                <x-icon-button icon="power" name="Switch off" :of="$person->name" />
+                            </x-ask-first>
+                        @elseif (! $person->is_active)
+                            <x-icon-button icon="power" name="Switch on" :of="$person->name" wire:click="toggleActive({{ $person->id }})" />
+                        @endif
                     </div>
                 </article>
             @empty
@@ -115,7 +125,14 @@
             @elseif ($userId !== auth()->id())
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-5 dark:border-zinc-700">
                     <p class="text-sm text-zinc-600 dark:text-zinc-300">Can this person not sign in?</p>
-                    <flux:button type="button" size="sm" wire:click="resetPassword({{ $userId }})" wire:confirm="Send a new temporary password? The old password stops working at once.">Send a new password</flux:button>
+                    <x-ask-first
+                        question="Send a new password?"
+                        text="The password this person has now stops working at once."
+                        yes="Yes, send it"
+                        :run="'resetPassword('.$userId.')'"
+                    >
+                        <flux:button type="button" size="sm">Send a new password</flux:button>
+                    </x-ask-first>
                 </div>
             @endif
 

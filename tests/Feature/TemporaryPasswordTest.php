@@ -40,10 +40,15 @@ test('a new person gets their login details by email and chooses their own passw
     $password = null;
     Notification::assertSentTo($esi, function (TemporaryPassword $notification) use ($esi, &$password) {
         $email = $notification->toMail($esi);
-        preg_match('/Temporary password:\*\* (\w+)/', implode("\n", $email->introLines), $found);
+        $html = (string) $email->render();
+        preg_match('/Temporary password\s+(\w+)/', strip_tags($html), $found);
         $password = $found[1];
 
-        return $email->subject === 'Your '.config('app.name').' account' && $email->actionUrl === route('login');
+        expect($html)
+            ->toContain('href="'.route('login').'"')
+            ->toContain(asset('images/email-banner.jpg'));
+
+        return $email->subject === 'Your '.config('app.name').' account';
     });
 
     Auth::logout();

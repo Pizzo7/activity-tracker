@@ -143,6 +143,7 @@ The status of an activity on a day is not stored anywhere. It is worked out from
 - **A staff ID is fixed after the first update.** It stands next to every update in the history, so changing it later would confuse old reports. Until then, an admin can correct a mistake.
 - **Not every update sends a notification.** Colleagues hear only when work is left pending, when pending work is finished, and when an activity is added. Notifications can be deleted, because they are only messages; the update itself stays.
 - **Nothing with history is deleted.** Activities and staff are switched off instead, so old reports stay complete. An activity that was added by mistake and never updated can be deleted.
+- **The app asks before it takes something away.** Switching someone or something off, deleting, sending a new password and turning off two-factor authentication open a "No / Yes" window first. Actions that are easy to undo, such as switching on, do not ask: when an app asks too often, people click "Yes" without reading.
 - **Only admins change names.** The name shows who did the work, so staff can change only their own phone number.
 - **The app warns before a mistake.** A page left open overnight moves to the new day before it saves. If a colleague updated the same activity while the form was open, the app says so first.
 - **Admin changes are recorded.** The Activities and Staff pages show who changed what, but never a password.

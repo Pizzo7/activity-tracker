@@ -36,14 +36,16 @@
             </flux:button>
 
             @if (filled($recoveryCodes))
-                <flux:button
-                    x-show="showRecoveryCodes"
-                    icon="arrow-path"
-                    variant="filled"
-                    wire:click="regenerateRecoveryCodes"
+                <x-ask-first
+                    question="Make new recovery codes?"
+                    text="The codes you saved before stop working at once. Save the new ones."
+                    yes="Yes, make new codes"
+                    run="regenerateRecoveryCodes()"
                 >
-                    {{ __('Regenerate codes') }}
-                </flux:button>
+                    <flux:button x-show="showRecoveryCodes" icon="arrow-path" variant="filled">
+                        {{ __('Regenerate codes') }}
+                    </flux:button>
+                </x-ask-first>
             @endif
         </div>
 
