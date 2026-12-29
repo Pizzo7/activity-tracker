@@ -72,7 +72,7 @@
                             <p class="mt-0.5 font-medium text-pending-ink">Left pending on {{ $previous->work_date->format('D j M') }} by {{ $previous->user->name }}</p>
                             <p class="mt-0.5">{{ $previous->user->phone }}</p>
                         @else
-                            <p>No update yet</p>
+                            <p><x-no-update-yet :$activity :$previous :day="$this->day" /></p>
                         @endif
                     </div>
 
@@ -83,7 +83,11 @@
                     @endif
                 </article>
             @empty
-                <p class="py-6 text-zinc-600 dark:text-zinc-300">There were no activities on this day.</p>
+                @if ($this->day->isToday())
+                    <x-no-activities />
+                @else
+                    <p class="py-6 text-zinc-600 dark:text-zinc-300">There were no activities on this day.</p>
+                @endif
             @endforelse
         </div>
     </x-panel>
@@ -127,8 +131,12 @@
         <form wire:submit="saveUpdate" class="space-y-6">
             <div class="pe-8">
                 <flux:heading size="lg">Update activity</flux:heading>
-                <flux:text class="mt-1">{{ $this->activities->find($activityId)?->title }}</flux:text>
+                <flux:text class="mt-1">{{ $this->activities->find($activityId)?->title }}, {{ $this->day->format('l j F') }}</flux:text>
             </div>
+
+            @error('notice')
+                <p role="alert" class="rounded-lg bg-pending/15 px-4 py-3 text-sm font-medium text-pending-ink">{{ $message }}</p>
+            @enderror
 
             <flux:radio.group wire:model="status" label="Status">
                 @foreach (\App\Enums\ActivityStatus::cases() as $option)

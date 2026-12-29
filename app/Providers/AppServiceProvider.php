@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -47,6 +48,13 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // Online, every link uses our own address from the settings, never the one written in the request.
+        // Otherwise someone could make a password reset email point to their own site.
+        if (! app()->environment('local', 'testing')) {
+            URL::forceRootUrl(config('app.url'));
+            URL::forceHttps(str_starts_with(config('app.url'), 'https://'));
+        }
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

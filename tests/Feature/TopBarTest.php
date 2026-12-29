@@ -46,3 +46,13 @@ test('the menu shows which type of user is logged in', function () {
 
     $this->get(route('dashboard'))->assertSeeTextInOrder(['Activity Tracker', 'Admin', 'Dashboard', 'Daily board']);
 });
+
+test('the bell shows the reason from today, even when yesterday is updated later', function () {
+    $update = ['activity_id' => $this->activity->id, 'user_id' => $this->ama->id];
+    ActivityUpdate::create([...$update, 'work_date' => '2026-12-29', 'status' => ActivityStatus::Pending, 'remark' => 'Reason from today.']);
+    ActivityUpdate::create([...$update, 'work_date' => '2026-12-28', 'status' => ActivityStatus::Done, 'remark' => 'Finished yesterday.']);
+
+    Livewire::actingAs($this->ama)->test(PendingBell::class)
+        ->assertSee('Reason from today.')
+        ->assertDontSee('No update yet today');
+});

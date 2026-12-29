@@ -1,0 +1,156 @@
+/*
+ * The settings pages.
+ */
+.settings-tab {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: -1px;
+    padding: 0.625rem 0.875rem;
+    border-bottom: 2px solid transparent;
+    color: var(--color-zinc-600);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.dark .settings-tab {
+    color: var(--color-zinc-300);
+}
+
+.settings-tab:hover {
+    color: var(--color-done);
+}
+
+.settings-tab[aria-current] {
+    border-color: var(--color-done);
+    color: var(--color-done);
+    font-weight: 600;
+}
+
+.settings-tab:focus-visible {
+    outline: 2px solid var(--color-done);
+    outline-offset: -2px;
+}
+
+/* A thin line between the parts of a page. */
+* + .settings-section {
+    border-top: 1px solid var(--color-zinc-200);
+}
+
+nav + .settings-section {
+    border-top: 0;
+}
+
+.dark .settings-section {
+    border-color: var(--color-zinc-700);
+}
+
+/* One choice of theme. The chosen one gets a green border and a tick. */
+.theme-card {
+    padding: 0.75rem;
+    border-radius: 0.875rem;
+    box-shadow: 0 0 0 1px var(--color-zinc-200);
+    cursor: pointer;
+    transition: box-shadow 150ms ease-out;
+}
+
+.dark .theme-card {
+    box-shadow: 0 0 0 1px var(--color-zinc-600);
+}
+
+.theme-card:hover {
+    box-shadow: 0 0 0 1px var(--color-done);
+}
+
+.theme-card:has(:checked) {
+    box-shadow: 0 0 0 2px var(--color-done);
+}
+
+.theme-card:has(:focus-visible) {
+    outline: 2px solid var(--color-done);
+    outline-offset: 4px;
+}
+
+.theme-card-check {
+    visibility: hidden;
+}
+
+.theme-card:has(:checked) .theme-card-check {
+    visibility: visible;
+}
+
+/* On a phone, the drawing is small and sits beside the words. */
+@media (max-width: 40rem) {
+    .theme-card {
+        display: grid;
+        grid-template-columns: 6.5rem 1fr;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .theme-card > :last-child {
+        margin-top: 0;
+    }
+}
+
+/* The tiny drawing of the app. The dark one only changes the three colours. */
+.theme-preview {
+    --preview-page: #f6f8f5;
+    --preview-box: #ffffff;
+    --preview-line: #c1cbc0;
+
+    display: flex;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    border: 1px solid var(--color-zinc-300);
+    border-radius: 0.5rem;
+    background: var(--preview-page);
+}
+
+.theme-preview-dark {
+    --preview-page: #131b16;
+    --preview-box: #26312a;
+    --preview-line: #5b695e;
+}
+
+/* "System" shows the light drawing with half of the dark one on top. */
+.theme-preview-half {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 0 0 50%);
+}
+
+.theme-preview-menu {
+    width: 18%;
+    background: linear-gradient(180deg, #05592f, #033a20);
+}
+
+.theme-preview-page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 7%;
+    padding: 8%;
+}
+
+.theme-preview-title {
+    width: 45%;
+    height: 9%;
+    border-radius: 1rem;
+    background: var(--preview-line);
+}
+
+.theme-preview-cards {
+    display: flex;
+    height: 28%;
+    gap: 6%;
+}
+
+.theme-preview-cards span,
+.theme-preview-list {
+    flex: 1;
+    border-radius: 0.25rem;
+    background: var(--preview-box);
+    box-shadow: 0 0 0 1px rgb(91 105 94 / 0.25);
+}

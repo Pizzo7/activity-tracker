@@ -7,16 +7,15 @@
 
 {{-- The dashboard refreshes itself every 30 seconds. --}}
 <section class="mx-auto w-full max-w-6xl space-y-6" wire:poll.30s="refreshDashboard">
-    <x-page-header title="Dashboard" :description="today()->format('l j F Y')">
-        <flux:button variant="primary" icon:trailing="arrow-right" :href="route('board')" wire:navigate>Open daily board</flux:button>
-    </x-page-header>
+    {{-- The menu already shows which page this is, so the title is only for screen readers. --}}
+    <h1 class="sr-only">Dashboard</h1>
 
     {{-- 1. Today in four numbers --}}
     <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <x-stat-card label="Activities" :value="$total" note="on today's list" icon="clipboard-document-list" />
         <x-stat-card label="Pending" :value="$pending" :note="$late.' from earlier days'" icon="clock" color="pending" />
         <x-stat-card label="Done" :value="round($done / max($total, 1) * 100).'%'" :note="$done.' of '.$total.' done'" icon="check-circle" color="done" />
-        <x-stat-card label="Staff" :value="$this->staff['total']" :note="$this->staff['withUpdates'].' made updates today'" icon="users" />
+        <x-stat-card label="Staff" :value="$this->staff['total']" :note="trans_choice('{1} :count person updated today|[0,*] :count people updated today', $this->staff['withUpdates'])" icon="users" />
     </dl>
 
     <div class="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
@@ -43,7 +42,7 @@
                                         <span class="font-medium text-pending-ink">Since {{ $earlier->work_date->format('D j M') }}.</span>
                                         {{ $earlier->user->name }}: {{ $earlier->remark }}
                                     @else
-                                        No update yet today
+                                        <x-no-update-yet :$activity :previous="$this->previousUpdates->get($activity->id)" :day="today()" />
                                     @endif
                                 </span>
                             </span>
@@ -51,7 +50,13 @@
                         </a>
                     </li>
                 @empty
-                    <li class="py-6 text-sm text-zinc-600 dark:text-zinc-300">Nothing is pending. Everything is done for today.</li>
+                    <li>
+                        @if ($total === 0)
+                            <x-no-activities />
+                        @else
+                            <p class="py-6 text-sm text-zinc-600 dark:text-zinc-300">Nothing is pending. Everything is done for today.</p>
+                        @endif
+                    </li>
                 @endforelse
             </ul>
         </x-panel>

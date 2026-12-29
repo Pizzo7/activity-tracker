@@ -48,6 +48,17 @@ class Dashboard extends Component
     }
 
     /**
+     * How each activity was left before today, with who updated it last.
+     *
+     * @return Collection<int, ActivityUpdate>
+     */
+    #[Computed]
+    public function previousUpdates(): Collection
+    {
+        return ActivityUpdate::query()->lastBefore(today()->toDateString())->with('user')->get()->keyBy('activity_id');
+    }
+
+    /**
      * The work that was already pending before today, with who left it and why.
      *
      * @return Collection<int, ActivityUpdate>
@@ -55,12 +66,7 @@ class Dashboard extends Component
     #[Computed]
     public function leftPending(): Collection
     {
-        return ActivityUpdate::query()
-            ->lastBefore(today()->toDateString())
-            ->where('status', ActivityStatus::Pending)
-            ->with('user')
-            ->get()
-            ->keyBy('activity_id');
+        return $this->previousUpdates()->where('status', ActivityStatus::Pending);
     }
 
     /**

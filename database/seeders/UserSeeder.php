@@ -4,27 +4,65 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
+use RuntimeException;
 
 class UserSeeder extends Seeder
 {
-    /**
-     * DEMO ONLY. All demo accounts share this password so reviewers can log in.
-     * Real staff accounts must never use a shared password like this.
-     */
-    public const DEMO_PASSWORD = 'Password#2026';
+    // Everyone can read this on GitHub, so it works only on your own computer and in the tests.
+    private const PUBLIC_PASSWORD = 'Password#2026';
 
     /**
-     * Create one admin and two support staff.
-     * Running this twice does not create duplicates (it looks up by email first).
+     * Create one admin and two support staff, but only when there are no accounts at all.
+     * Existing people are never changed. If one step fails, no account is kept.
      */
     public function run(): void
     {
-        $this->makeUser('Kwame Boateng', 'admin@example.com', 'AS-0001', '024 000 0001', 'Support Team Lead', User::ROLE_ADMIN);
-        $this->makeUser('Ama Owusu', 'ama@example.com', 'AS-0002', '024 000 0002', 'Applications Support Analyst', User::ROLE_SUPPORT);
-        $this->makeUser('Kofi Mensah', 'kofi@example.com', 'AS-0003', '024 000 0003', 'Applications Support Analyst', User::ROLE_SUPPORT);
+        if (User::exists()) {
+            $this->command?->warn('Demo accounts skipped: there are already people. Nothing was changed.');
+
+            return;
+        }
+
+        $password = $this->password();
+
+        DB::transaction(function () use ($password) {
+            $this->makeUser($password, 'Kwame Boateng', 'admin@example.com', 'AS-0001', '024 000 0001', 'Support Team Lead', User::ROLE_ADMIN);
+            $this->makeUser($password, 'Ama Owusu', 'ama@example.com', 'AS-0002', '024 000 0002', 'Applications Support Analyst', User::ROLE_SUPPORT);
+            $this->makeUser($password, 'Kofi Mensah', 'kofi@example.com', 'AS-0003', '024 000 0003', 'Applications Support Analyst', User::ROLE_SUPPORT);
+        });
+    }
+
+    /**
+     * The password for the demo accounts.
+     * Everywhere except your own computer and the tests, it must be set, strong and private.
+     */
+    private function password(): string
+    {
+        $password = config('demo.password');
+
+        if (app()->environment('local', 'testing')) {
+            return $password ?: self::PUBLIC_PASSWORD;
+        }
+
+        $isStrong = Validator::make(
+            ['password' => $password],
+            ['password' => ['required', 'string', Password::min(12)->mixedCase()->numbers()->symbols()]],
+        )->passes();
+
+        // The message never repeats the password, because it can end up in a log.
+        if (! $isStrong || Str::contains($password, self::PUBLIC_PASSWORD, ignoreCase: true)) {
+            throw new RuntimeException('Demo accounts need a private DEMO_PASSWORD here: at least 12 characters, with capital and small letters, a number and a symbol. The password from the README is not allowed.');
+        }
+
+        return $password;
     }
 
     private function makeUser(
+        string $password,
         string $name,
         string $email,
         string $staffId,
@@ -32,16 +70,14 @@ class UserSeeder extends Seeder
         string $jobTitle,
         string $role,
     ): void {
-        // Find the user by email, or start a new one.
-        $user = User::firstOrNew(['email' => $email]);
-
         // These fields are allowed to be filled in (see #[Fillable] on the User model).
-        $user->fill([
+        $user = new User([
             'name' => $name,
+            'email' => $email,
             'staff_id' => $staffId,
             'phone' => $phone,
             'job_title' => $jobTitle,
-            'password' => self::DEMO_PASSWORD, // hashed automatically by the model
+            'password' => $password, // hashed automatically by the model
         ]);
 
         // 'role' is not fillable on purpose, so we set it directly, in code we control.

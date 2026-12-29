@@ -3,9 +3,11 @@
 namespace App\Livewire\Staff;
 
 use App\Concerns\ProfileValidationRules;
+use App\Concerns\RecordsAdminChanges;
 use App\Models\User;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -23,6 +25,13 @@ use Livewire\Component;
 class ManageStaff extends Component
 {
     use ProfileValidationRules;
+    use RecordsAdminChanges;
+
+    // The columns an admin can change, with the words for the list of changes.
+    private const COLUMNS = [
+        'name' => 'name', 'email' => 'email', 'staff_id' => 'staff ID', 'phone' => 'phone',
+        'job_title' => 'job title', 'role' => 'role', 'password' => 'password',
+    ];
 
     // Is the add/edit window open?
     public bool $showForm = false;
@@ -99,7 +108,12 @@ class ManageStaff extends Component
      */
     public function save(): void
     {
+        // Remove extra spaces first, so "AS-0002 " is the same staff ID as "AS-0002".
+        $this->name = trim($this->name);
         $this->email = Str::lower(trim($this->email));
+        $this->staffId = trim($this->staffId);
+        $this->phone = trim($this->phone);
+        $this->jobTitle = trim($this->jobTitle);
 
         $this->validate($this->rules());
 
@@ -127,6 +141,12 @@ class ManageStaff extends Component
         $user->email_verified_at ??= now();
 
         $user->save();
+        $this->recordPerson($user);
+
+        // An admin who edits their own account keeps this login, even with a new password.
+        if ($user->is(Auth::user())) {
+            Auth::setUser($user);
+        }
 
         $this->reset('showForm', 'password');
 
@@ -144,11 +164,35 @@ class ManageStaff extends Component
 
         $user->is_active = ! $user->is_active;
         $user->save();
+        $this->recordChange(($user->is_active ? 'Switched on' : 'Switched off')." {$user->name}");
 
         Flux::toast(
             variant: 'success',
             text: $user->is_active ? "{$user->name} can log in again." : "{$user->name} can no longer log in.",
         );
+    }
+
+    protected function area(): string
+    {
+        return 'staff';
+    }
+
+    /**
+     * Write down that a person was added, or which details changed. Never the password itself.
+     */
+    private function recordPerson(User $user): void
+    {
+        if ($user->wasRecentlyCreated) {
+            $this->recordChange("Added {$user->name}");
+
+            return;
+        }
+
+        $changed = array_intersect_key(self::COLUMNS, $user->getChanges());
+
+        if ($changed !== []) {
+            $this->recordChange('Changed the '.Arr::join($changed, ', ', ' and ')." of {$user->name}");
+        }
     }
 
     /**

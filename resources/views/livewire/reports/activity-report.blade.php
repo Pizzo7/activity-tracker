@@ -99,5 +99,28 @@
                 </flux:table>
             </x-panel>
         @endif
+
+        {{-- What the list above cannot show: the days with no update at all --}}
+        @if ($this->missed !== [])
+            <x-panel class="fades-while-loading">
+                <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">Days without an update</h2>
+                <p class="mt-0.5 text-sm text-zinc-600 dark:text-zinc-300">The activity was on the list, but nobody updated it. Today is not counted yet.</p>
+
+                <ul class="mt-4 divide-y divide-zinc-200 border-t border-zinc-200 text-sm dark:divide-zinc-700 dark:border-zinc-700">
+                    @foreach ($this->missed as $row)
+                        @php
+                            $shown = array_map(fn (string $day): string => \Carbon\CarbonImmutable::parse($day)->format('D j M'), array_slice($row['days'], 0, 5));
+                            $more = count($row['days']) - count($shown);
+                        @endphp
+
+                        <li class="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)]">
+                            <span class="font-semibold text-zinc-900 dark:text-white">{{ $row['title'] }}</span>
+                            <span class="font-medium text-pending-ink">{{ count($row['days']) }} {{ Str::plural('day', count($row['days'])) }}</span>
+                            <span class="text-zinc-600 dark:text-zinc-300">{{ implode(', ', $shown) }}{{ $more > 0 ? " and {$more} more" : '' }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </x-panel>
+        @endif
     @endif
 </section>

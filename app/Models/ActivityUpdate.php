@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Query\JoinClause;
+use Illuminate\Support\Facades\DB;
 
 /**
  * One status change on one activity, made by one person at one moment.
@@ -92,16 +94,19 @@ class ActivityUpdate extends Model
      */
     public function scopeLastBefore(Builder $query, string $date): Builder
     {
-        // "Keep an update only if no newer one exists." Newer means a later day, or later on the same day.
-        return $query->where('activity_updates.work_date', '<', $date)
-            ->whereNotExists(fn (QueryBuilder $newer) => $newer
-                ->from('activity_updates as newer')
-                ->whereColumn('newer.activity_id', 'activity_updates.activity_id')
-                ->where('newer.work_date', '<', $date)
-                ->where(fn (QueryBuilder $newer) => $newer
-                    ->whereColumn('newer.work_date', '>', 'activity_updates.work_date')
-                    ->orWhere(fn (QueryBuilder $newer) => $newer
-                        ->whereColumn('newer.work_date', 'activity_updates.work_date')
-                        ->whereColumn('newer.id', '>', 'activity_updates.id'))));
+        // Step 1: the last day each activity was updated.
+        $lastDays = DB::table('activity_updates')
+            ->select('activity_id', DB::raw('MAX(work_date) as last_day'))
+            ->where('work_date', '<', $date)
+            ->groupBy('activity_id');
+
+        // Step 2: the last update of that day.
+        return $query->whereIn('activity_updates.id', fn (QueryBuilder $ids) => $ids
+            ->select(DB::raw('MAX(on_last_day.id)'))
+            ->from('activity_updates as on_last_day')
+            ->joinSub($lastDays, 'last_days', fn (JoinClause $join) => $join
+                ->on('last_days.activity_id', '=', 'on_last_day.activity_id')
+                ->on('last_days.last_day', '=', 'on_last_day.work_date'))
+            ->groupBy('on_last_day.activity_id'));
     }
 }

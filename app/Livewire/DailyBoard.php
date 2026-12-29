@@ -36,6 +36,14 @@ class DailyBoard extends Component
     #[Locked]
     public ?int $activityId = null;
 
+    // The date of today when the page last looked. It tells us that a new day has started.
+    #[Locked]
+    public string $today = '';
+
+    // The last update the person could see when they opened the form.
+    #[Locked]
+    public ?int $lastSeenUpdateId = null;
+
     // These two are connected to the update form.
     public string $status = '';
 
@@ -46,6 +54,7 @@ class DailyBoard extends Component
      */
     public function mount(): void
     {
+        $this->today = CarbonImmutable::today()->toDateString();
         $this->date = $this->cleanDate($this->date);
     }
 
@@ -125,6 +134,7 @@ class DailyBoard extends Component
      */
     public function refreshBoard(): void
     {
+        $this->moveToNewDay();
         $this->dispatch('activities-changed');
     }
 
@@ -133,7 +143,10 @@ class DailyBoard extends Component
      */
     public function startUpdate(int $activityId): void
     {
+        $this->moveToNewDay();
+
         $this->activityId = Activity::forDay($this->date)->findOrFail($activityId)->id;
+        $this->lastSeenUpdateId = $this->lastUpdateOf($this->activityId)?->id;
         $this->status = ActivityStatus::Done->value;
         $this->remark = '';
         $this->resetValidation();
@@ -145,9 +158,17 @@ class DailyBoard extends Component
      */
     public function saveUpdate(): void
     {
+        if ($this->moveToNewDay()) {
+            return; // the form now shows the new day, so the person can check it first
+        }
+
         abort_unless($this->isOpen(), 403, 'This day is closed.');
 
         $activity = Activity::forDay($this->date)->findOrFail($this->activityId);
+
+        if ($this->colleagueWasFaster($activity->id)) {
+            return;
+        }
 
         $this->remark = trim($this->remark);
 
@@ -171,6 +192,61 @@ class DailyBoard extends Component
         $this->dispatch('activities-changed');
 
         Flux::toast(variant: 'success', text: 'Update saved.');
+    }
+
+    /**
+     * A page can stay open overnight. When a new day starts, a board that showed "today" moves along,
+     * so nothing is saved to the wrong day. A day that the person chose themselves stays.
+     */
+    private function moveToNewDay(): bool
+    {
+        $today = CarbonImmutable::today()->toDateString();
+
+        if ($this->today === $today) {
+            return false;
+        }
+
+        $showedToday = $this->date === $this->today;
+        $this->today = $today;
+
+        if (! $showedToday) {
+            return false;
+        }
+
+        $this->date = $today;
+        unset($this->day, $this->isOpen, $this->activities, $this->previousUpdates, $this->updates);
+
+        if ($this->showForm) {
+            $this->lastSeenUpdateId = $this->lastUpdateOf($this->activityId)?->id;
+            $this->addError('notice', "A new day has started. This will be saved for {$this->day()->format('l j F')}. Press Save again if that is right.");
+        }
+
+        return true;
+    }
+
+    /**
+     * Did a colleague update this activity while the form was open? Then say so once, before saving.
+     */
+    private function colleagueWasFaster(int $activityId): bool
+    {
+        $last = $this->lastUpdateOf($activityId);
+
+        if ($last === null || $last->id === $this->lastSeenUpdateId) {
+            return false;
+        }
+
+        $this->lastSeenUpdateId = $last->id;
+        $this->addError('notice', "{$last->user->name} marked this ".strtolower($last->status->label())." at {$last->created_at?->format('H:i')}. Press Save again if your update is still right.");
+
+        return true;
+    }
+
+    /**
+     * The last update of one activity on the day of this board.
+     */
+    private function lastUpdateOf(?int $activityId): ?ActivityUpdate
+    {
+        return ActivityUpdate::onDate($this->date)->where('activity_id', $activityId)->with('user')->latest('id')->first();
     }
 
     /**

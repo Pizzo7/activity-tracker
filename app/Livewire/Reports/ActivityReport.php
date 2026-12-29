@@ -153,6 +153,46 @@ class ActivityReport extends Component
     }
 
     /**
+     * The days when an activity was on the list but nobody updated it, newest day first.
+     * Today is left out, because it is not over. When the report is about one person
+     * or one status, it is about their updates, so this list is empty.
+     *
+     * @return list<array{title: string, days: list<string>}>
+     */
+    #[Computed]
+    public function missed(): array
+    {
+        if ($this->person || $this->status) {
+            return [];
+        }
+
+        $lastDay = min($this->to, CarbonImmutable::yesterday()->toDateString());
+
+        $updatedDays = ActivityUpdate::query()
+            ->betweenDates($this->from, $this->to)
+            ->get(['activity_id', 'work_date'])
+            ->groupBy('activity_id')
+            ->map(fn (Collection $updates): array => $updates->map(fn (ActivityUpdate $update): string => $update->work_date->toDateString())->all());
+
+        $activities = Activity::query()
+            ->when($this->activity, fn (Builder $query, string $id) => $query->where('id', (int) $id))
+            ->orderBy('title')
+            ->get();
+
+        $missed = [];
+
+        foreach ($activities as $activity) {
+            $days = array_diff($activity->daysOnList($this->from, $lastDay), $updatedDays->get($activity->id, []));
+
+            if ($days !== []) {
+                $missed[] = ['title' => $activity->title, 'days' => array_values($days)];
+            }
+        }
+
+        return $missed;
+    }
+
+    /**
      * The choices in the "Activity" box. Switched-off ones are included, because they have history.
      *
      * @return Collection<int, Activity>

@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Activity;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class ActivitySeeder extends Seeder
 {
@@ -20,10 +21,21 @@ class ActivitySeeder extends Seeder
     public const RECONCILE = 'Reconcile daily transaction totals with the report';
 
     /**
-     * Create the standing daily checklist.
-     * Running this twice does not create duplicates (it looks up by title first).
+     * Create the standing daily checklist, but only when there are no activities at all.
+     * Existing activities are never changed. If one step fails, no activity is kept.
      */
     public function run(): void
+    {
+        if (Activity::exists()) {
+            $this->command?->warn('Demo activities skipped: there are already activities. Nothing was changed.');
+
+            return;
+        }
+
+        DB::transaction(fn () => $this->addActivities());
+    }
+
+    private function addActivities(): void
     {
         $adminId = User::where('role', User::ROLE_ADMIN)->value('id');
 
@@ -36,13 +48,14 @@ class ActivitySeeder extends Seeder
         ];
 
         foreach ($activities as $title => $description) {
-            $activity = Activity::firstOrCreate(
-                ['title' => $title],
-                ['description' => $description, 'is_active' => true, 'created_by' => $adminId],
-            );
-
-            // Pretend it was added a week ago, so the demo has past days to look at.
-            $activity->forceFill(['created_at' => today()->subWeek()])->save();
+            // forceCreate lets us pretend it was added a week ago, so the demo has past days to look at.
+            Activity::forceCreate([
+                'title' => $title,
+                'description' => $description,
+                'is_active' => true,
+                'created_by' => $adminId,
+                'created_at' => today()->subWeek(),
+            ]);
         }
     }
 }

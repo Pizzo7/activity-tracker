@@ -10,7 +10,7 @@ A web app for an applications support team. The team shares one daily list of ac
 | Update an activity to done or pending, with a remark | Every person can save an update. A pending update must have a remark, so the next person knows why. |
 | Capture who made the update and when | The person comes from the login, never from the form. The time is saved with each update. |
 | Daily view of all updates, for handover | The daily board shows each activity's status, then every update of the day with the person's name, job title, staff ID and phone. |
-| Report on histories over a custom period | The report filters by any two dates, activity, person and status, and downloads as a CSV file. |
+| Report on histories over a custom period | The report filters by any two dates, activity, person and status, and downloads as a CSV file. It also lists the days when nobody updated an activity. |
 | A quick overview (extra) | The dashboard shows today's numbers, what needs attention and how the last 7 days went. |
 | Authentication | People log in with email and password. There is no public registration; an admin creates the accounts. |
 
@@ -45,16 +45,7 @@ composer install
 npm install
 ```
 
-Copy `.env.example` to `.env`. Create an empty MySQL database, then put its details in `.env`:
-
-```
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=activity_tracker
-DB_USERNAME=your-username
-DB_PASSWORD=your-password
-```
+Create an empty MySQL database called `activity_tracker`. Then copy `.env.example` to `.env` and put your MySQL username and password in it (`DB_USERNAME` and `DB_PASSWORD`).
 
 Create the secret key, the tables and the demo data. Then build the pages and start the app:
 
@@ -88,7 +79,31 @@ MAIL_FROM_ADDRESS=your-email@example.com
 | ama@example.com | Support staff |
 | kofi@example.com | Support staff |
 
-The password for all three is `Password#2026`. These accounts are for demonstration only. Remove them before real use.
+On your own computer, the password for all three is `Password#2026`. It works only when `APP_ENV` is `local` or `testing`, because everyone can read it here.
+
+Adding the demo data is safe to repeat: it only fills an empty database, and never changes one that is already in use.
+
+## Put it online
+
+Run only this on every deployment. It updates the tables and keeps the data:
+
+```bash
+php artisan migrate --force
+```
+
+A new site is empty. Start it in one of two ways, once:
+
+**For real use**, create one admin. The command asks for the details and does not show the password. That admin then signs in and adds the activities and all the other people.
+
+```bash
+php artisan app:create-admin
+```
+
+**For a demonstration**, add the demo data. First set `DEMO_PASSWORD` in the host's settings to a private password (at least 12 characters, with capital and small letters, a number and a symbol). Then run this once:
+
+```bash
+php artisan db:seed --force
+```
 
 ## Run the checks
 
@@ -112,12 +127,16 @@ The status of an activity on a day is not stored anywhere. It is worked out from
 - **Activities are shared, not assigned.** Work passes between shifts, so it must not wait for one person to come back.
 - **Pending work never disappears.** It is carried to the next day, however old it is. If an admin switches off an activity that is still pending, it stays on the board, marked "Switched off", until someone finishes it.
 - **Nothing with history is deleted.** Activities and staff are switched off instead, so old reports stay complete.
+- **Only admins change names.** The name shows who did the work, so staff can change only their own phone number.
+- **The app warns before a mistake.** A page left open overnight moves to the new day before it saves. If a colleague updated the same activity while the form was open, the app says so first.
+- **Admin changes are recorded.** The Activities and Staff pages show who changed what, but never a password.
 - **An update stores two dates.** `work_date` is the day the work belongs to, and `created_at` is the moment it was saved. A night shift can finish yesterday's list after midnight.
 - **Only today and yesterday can be updated.** Older days are read-only, so nobody can rewrite the past.
 
 ## Known limits
 
-- The report lists updates. An activity that nobody updated on a day has no row in the report, but the daily board for that day shows it as pending.
+- The totals in the report count updates, and one activity can have several on the same day. The dashboard and the daily board count activities.
+- If an activity is switched off and on again, the days in between show it as if it was on the list.
 - If an activity is renamed, old reports show the new name.
 - A person's job title and phone are shown as they are today, not as they were when the update was made.
 - All times use one time zone, UTC, which is the same as Ghana time.

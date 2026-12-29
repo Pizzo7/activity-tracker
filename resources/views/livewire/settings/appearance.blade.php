@@ -1,7 +1,34 @@
-<x-settings.layout heading="Appearance" subheading="Choose light or dark, or follow your computer's setting.">
-    <flux:radio.group x-data variant="segmented" x-model="$flux.appearance" aria-label="Appearance">
-        <flux:radio value="light" icon="sun">Light</flux:radio>
-        <flux:radio value="dark" icon="moon">Dark</flux:radio>
-        <flux:radio value="system" icon="computer-desktop">System</flux:radio>
-    </flux:radio.group>
+@php
+    $themes = [
+        ['value' => 'light', 'label' => 'Light', 'note' => 'Best in a bright room'],
+        ['value' => 'dark', 'label' => 'Dark', 'note' => 'Easier on the eyes at night'],
+        ['value' => 'system', 'label' => 'System', 'note' => 'Follows your computer'],
+    ];
+@endphp
+
+<x-settings.layout>
+    <x-settings.section title="Theme" description="Choose how the app looks. The change is instant and applies to this browser only.">
+        <div x-data class="grid gap-4 sm:grid-cols-3" role="radiogroup" aria-label="Theme">
+            @foreach ($themes as $theme)
+                <label class="theme-card">
+                    <input type="radio" name="theme" value="{{ $theme['value'] }}" x-model="$flux.appearance" class="sr-only" />
+
+                    <span class="relative block" aria-hidden="true">
+                        <x-settings.theme-preview :theme="$theme['value']" />
+                        @if ($theme['value'] === 'system')
+                            <x-settings.theme-preview theme="dark" class="theme-preview-half" />
+                        @endif
+                    </span>
+
+                    <span class="mt-3 flex items-start justify-between gap-2">
+                        <span>
+                            <span class="block font-semibold text-zinc-900 dark:text-white">{{ $theme['label'] }}</span>
+                            <span class="block text-sm text-zinc-600 dark:text-zinc-300">{{ $theme['note'] }}</span>
+                        </span>
+                        <flux:icon.check-circle variant="solid" class="theme-card-check size-5.5 shrink-0 text-done" />
+                    </span>
+                </label>
+            @endforeach
+        </div>
+    </x-settings.section>
 </x-settings.layout>

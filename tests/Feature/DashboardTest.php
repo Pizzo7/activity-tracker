@@ -35,8 +35,8 @@ test('the dashboard counts the work, lists late work first and shows the last 7 
     Livewire::actingAs($ama)
         ->test(Dashboard::class)
         ->assertSeeTextInOrder([
-            'Activities', '3', 'Pending', '2', '1 from earlier days', 'Done', '33%', '1 of 3 done', 'Staff', '1', '1 made updates today',
-            'Needs attention', 'Send SMS report', 'Since Mon 28 Dec.', 'Vendor has not replied.', 'Check backup', 'No update yet today',
+            'Activities', '3', 'Pending', '2', '1 from earlier days', 'Done', '33%', '1 of 3 done', 'Staff', '1', '1 person updated today',
+            'Needs attention', 'Send SMS report', 'Since Mon 28 Dec.', 'Vendor has not replied.', 'Check backup', 'No update yet',
             'Last 7 days', 'Today', '1 of 3', 'Mon 28 Dec', '0 of 3',
         ]);
 });

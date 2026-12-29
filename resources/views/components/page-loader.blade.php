@@ -19,6 +19,7 @@
             <path stroke="#ffffff" stroke-width="5" d="m76 72 8 5" />
         </svg>
 
-        <p data-page-loader-text>Loading</p>
+        {{-- Only screen readers read this out --}}
+        <p class="sr-only" data-page-loader-text>Loading</p>
     </div>
 </div>

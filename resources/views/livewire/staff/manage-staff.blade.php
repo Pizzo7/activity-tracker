@@ -51,6 +51,8 @@
         </x-panel>
     @endforeach
 
+    <x-recent-changes :changes="$this->recentChanges" />
+
     {{-- The add/edit window. It opens when $showForm is true. --}}
     <flux:modal wire:model.self="showForm" class="w-full max-w-xl">
         <form wire:submit="save" class="space-y-6">

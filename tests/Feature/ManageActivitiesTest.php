@@ -2,6 +2,7 @@
 
 use App\Livewire\Activities\ManageActivities;
 use App\Models\Activity;
+use App\Models\AdminChange;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -75,4 +76,23 @@ test('an activity is switched off, not deleted', function () {
 
 test('public registration is switched off', function () {
     $this->get('/register')->assertNotFound();
+});
+
+test('the page shows who changed what', function () {
+    $admin = User::factory()->admin()->create(['name' => 'Kwame Boateng']);
+    $page = Livewire::actingAs($admin)->test(ManageActivities::class);
+
+    $page->call('create')->set('title', 'Review logs')->call('save');
+    $id = Activity::sole()->id;
+    $page->call('edit', $id)->set('title', 'Review all logs')->set('description', 'Every hour.')->call('save');
+    $page->call('edit', $id)->call('save'); // nothing changed, so nothing to record
+    $page->call('toggleActive', $id);
+
+    expect(AdminChange::orderBy('id')->pluck('description')->all())->toBe([
+        'Added "Review logs"',
+        'Renamed "Review logs" to "Review all logs"',
+        'Changed the instructions of "Review all logs"',
+        'Switched off "Review all logs"',
+    ]);
+    $page->assertSee(['Recent changes', 'Switched off "Review all logs"', 'Kwame Boateng']);
 });

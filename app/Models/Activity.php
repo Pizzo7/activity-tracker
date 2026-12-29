@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ActivityStatus;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -19,10 +20,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string $title
  * @property string|null $description
  * @property bool $is_active
+ * @property CarbonInterface|null $switched_off_at
+ * @property CarbonInterface|null $created_at
  * @property int|null $created_by
  */
 // Only these columns may be filled in from a form. Anything else is ignored (a safety rule).
-#[Fillable(['title', 'description', 'is_active', 'created_by'])]
+#[Fillable(['title', 'description', 'is_active', 'switched_off_at', 'created_by'])]
 class Activity extends Model
 {
     /**
@@ -33,6 +36,7 @@ class Activity extends Model
     {
         return [
             'is_active' => 'boolean',
+            'switched_off_at' => 'datetime',
         ];
     }
 
@@ -57,13 +61,13 @@ class Activity extends Model
     }
 
     /**
-     * The newest status update on this activity.
+     * The newest status update on this activity: the latest day first, then the latest saved on that day.
      *
      * @return HasOne<ActivityUpdate, $this>
      */
     public function latestUpdate(): HasOne
     {
-        return $this->hasOne(ActivityUpdate::class)->latestOfMany();
+        return $this->hasOne(ActivityUpdate::class)->latestOfMany(['work_date', 'id']);
     }
 
     /**
@@ -88,6 +92,31 @@ class Activity extends Model
     }
 
     /**
+     * The days between two dates when this activity was on the list, newest first.
+     *
+     * @return list<string>
+     */
+    public function daysOnList(string $from, string $to): array
+    {
+        $first = max($from, (string) $this->created_at?->toDateString());
+
+        // A switched-off activity was last on the list the day before it was switched off.
+        $last = $this->is_active ? $to : min($to, (string) $this->switched_off_at?->subDay()->toDateString());
+
+        if ($last === '') {
+            return []; // switched off, but we do not know when
+        }
+
+        $days = [];
+
+        for ($day = CarbonImmutable::parse($last); $day->toDateString() >= $first; $day = $day->subDay()) {
+            $days[] = $day->toDateString();
+        }
+
+        return $days;
+    }
+
+    /**
      * Load each activity together with its updates of one day, oldest first.
      *
      * @param  Builder<Activity>  $query
@@ -100,7 +129,7 @@ class Activity extends Model
 
     /**
      * The activities that belong on the board for one day:
-     * 1. those switched on and already added by that day,
+     * 1. those already added by that day, and still switched on at the end of it,
      * 2. those updated that day (so a switched-off activity keeps its history),
      * 3. those left pending before that day, even if they are now switched off.
      *    Unfinished work must never disappear from the handover.
@@ -113,7 +142,9 @@ class Activity extends Model
         $nextDay = CarbonImmutable::parse($date)->addDay()->toDateString();
 
         return $query->where(fn (Builder $query) => $query
-            ->where(fn (Builder $query) => $query->active()->where('created_at', '<', $nextDay))
+            ->where(fn (Builder $query) => $query
+                ->where('created_at', '<', $nextDay)
+                ->where(fn (Builder $query) => $query->active()->orWhere('switched_off_at', '>=', $nextDay)))
             ->orWhereHas('updates', fn (Builder $updates) => $updates->onDate($date))
             ->orWhereHas('updates', fn (Builder $updates) => $updates->lastBefore($date)->where('status', ActivityStatus::Pending)));
     }

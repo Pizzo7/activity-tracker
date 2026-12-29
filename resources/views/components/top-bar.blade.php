@@ -1,4 +1,4 @@
-{{-- The bar at the top of every page: a greeting, the bell and the profile menu. Its style is in resources/css/top-bar.css. --}}
+{{-- The bar at the top of every page: a greeting with today's date, the bell and the profile menu. Its style is in resources/css/top-bar.css. --}}
 @php
     $user = auth()->user();
 
@@ -13,11 +13,10 @@
     {{-- On a computer this shrinks the menu to its icons. On a phone it opens the menu. --}}
     <flux:sidebar.toggle icon="bars-3" inset="left" />
 
-    <p class="min-w-0 truncate text-zinc-600 dark:text-zinc-300">
-        {{ $greeting }}, <span class="font-bold text-zinc-900 dark:text-white">{{ Str::before($user->name, ' ') }}</span>
-    </p>
-
-    <flux:spacer />
+    <div class="min-w-0 flex-1 leading-tight text-zinc-600 dark:text-zinc-300">
+        <p class="truncate">{{ $greeting }}, <span class="font-bold text-zinc-900 dark:text-white">{{ Str::before($user->name, ' ') }}</span></p>
+        <p class="mt-0.5 truncate text-sm">{{ today()->format('l j F') }}</p>
+    </div>
 
     <livewire:pending-bell />
 

@@ -26,7 +26,7 @@
                     </span>
                 </flux:menu.item>
             @empty
-                <p class="px-2 pb-2 text-sm text-zinc-600 dark:text-zinc-300">Nothing is pending. Everything is done for today.</p>
+                <p class="px-2 pb-2 text-sm text-zinc-600 dark:text-zinc-300">Nothing is pending.</p>
             @endforelse
         </flux:menu>
     </flux:dropdown>

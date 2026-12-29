@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Staff\ManageStaff;
+use App\Models\AdminChange;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
@@ -91,4 +92,35 @@ test('admins cannot switch themselves off or give up their own role', function (
 
     expect($this->admin->refresh()->isAdmin())->toBeTrue()
         ->and($this->admin->is_active)->toBeTrue();
+});
+
+test('changes to accounts are recorded, but never a password', function () {
+    $admin = User::factory()->admin()->create();
+    $ama = User::factory()->create(['name' => 'Ama Owusu', 'staff_id' => 'AS-2', 'phone' => '020', 'job_title' => 'Analyst']);
+
+    $page = Livewire::actingAs($admin)->test(ManageStaff::class);
+    $page->call('edit', $ama->id)->set('role', 'admin')->set('phone', '021')->set('password', 'Secret-word-123')->call('save')->assertHasNoErrors();
+    $page->call('toggleActive', $ama->id);
+
+    expect(AdminChange::orderBy('id')->pluck('description')->all())->toBe([
+        'Changed the phone, role and password of Ama Owusu',
+        'Switched off Ama Owusu',
+    ]);
+});
+
+test('extra spaces around the details are removed, so a staff ID cannot be used twice', function () {
+    User::factory()->create(['staff_id' => 'AS-0002']);
+
+    Livewire::actingAs(User::factory()->admin()->create())
+        ->test(ManageStaff::class)
+        ->call('create')
+        ->set('name', ' New Person ')->set('email', 'new@example.com')->set('phone', '020')->set('jobTitle', 'Analyst')->set('password', 'Password-123456')
+        ->set('staffId', ' AS-0002 ')
+        ->call('save')
+        ->assertHasErrors('staffId')
+        ->set('staffId', ' AS-0003 ')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(User::firstWhere('email', 'new@example.com'))->staff_id->toBe('AS-0003')->name->toBe('New Person');
 });

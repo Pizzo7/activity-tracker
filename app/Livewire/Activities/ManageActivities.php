@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Activities;
 
+use App\Concerns\RecordsAdminChanges;
 use App\Enums\ActivityStatus;
 use App\Models\Activity;
 use Flux\Flux;
@@ -20,6 +21,8 @@ use Livewire\Component;
 #[Title('Activities')]
 class ManageActivities extends Component
 {
+    use RecordsAdminChanges;
+
     // Is the add/edit window open?
     public bool $showForm = false;
 
@@ -100,9 +103,10 @@ class ManageActivities extends Component
 
         if ($this->activityId === null) {
             Activity::create([...$details, 'created_by' => Auth::id()]);
+            $this->recordChange("Added \"{$this->title}\"");
             $message = 'Activity added.';
         } else {
-            Activity::findOrFail($this->activityId)->update($details);
+            $this->change(Activity::findOrFail($this->activityId), $details);
             $message = 'Activity updated.';
         }
 
@@ -120,7 +124,12 @@ class ManageActivities extends Component
     {
         $activity = Activity::findOrFail($id);
 
-        $activity->update(['is_active' => ! $activity->is_active]);
+        $activity->update([
+            'is_active' => ! $activity->is_active,
+            'switched_off_at' => $activity->is_active ? now() : null, // was it on until now?
+        ]);
+
+        $this->recordChange(($activity->is_active ? 'Switched on' : 'Switched off')." \"{$activity->title}\"");
 
         $this->dispatch('activities-changed');
         Flux::toast(variant: 'success', text: match (true) {
@@ -128,5 +137,29 @@ class ManageActivities extends Component
             $activity->latestUpdate?->status === ActivityStatus::Pending => 'Activity switched off. It stays on the daily board until its pending work is done.',
             default => 'Activity switched off.',
         });
+    }
+
+    protected function area(): string
+    {
+        return 'activities';
+    }
+
+    /**
+     * Save the new details of an activity, and write down what is different.
+     *
+     * @param  array{title: string, description: string|null}  $details
+     */
+    private function change(Activity $activity, array $details): void
+    {
+        $oldTitle = $activity->title;
+        $activity->update($details);
+
+        if ($activity->wasChanged('title')) {
+            $this->recordChange("Renamed \"{$oldTitle}\" to \"{$activity->title}\"");
+        }
+
+        if ($activity->wasChanged('description')) {
+            $this->recordChange("Changed the instructions of \"{$activity->title}\"");
+        }
     }
 }

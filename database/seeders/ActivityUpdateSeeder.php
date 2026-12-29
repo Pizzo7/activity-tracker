@@ -8,24 +8,33 @@ use App\Models\ActivityUpdate;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class ActivityUpdateSeeder extends Seeder
 {
     /**
      * Add a small, realistic history so the daily board and the report
-     * have something to show on the first login.
-     *
+     * have something to show on the first login. It is added only when there is no
+     * history at all. If one step fails, nothing is kept.
+     */
+    public function run(): void
+    {
+        if (ActivityUpdate::exists()) {
+            $this->command?->warn('Demo history skipped: there are already updates. Nothing was changed.');
+
+            return;
+        }
+
+        DB::transaction(fn () => $this->addHistory());
+    }
+
+    /**
      * The story: yesterday, one error-log review was left pending by Ama and
      * finished by Kofi later (a handover), and the gateway check was left
      * pending for today. Today, the gateway is fixed and one check is pending.
      */
-    public function run(): void
+    private function addHistory(): void
     {
-        // Do not add the demo history twice.
-        if (ActivityUpdate::exists()) {
-            return;
-        }
-
         $ama = User::where('email', 'ama@example.com')->firstOrFail();
         $kofi = User::where('email', 'kofi@example.com')->firstOrFail();
 

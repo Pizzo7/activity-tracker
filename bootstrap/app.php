@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\AddSecurityHeaders;
+use App\Http\Middleware\EndIdleSession;
 use App\Http\Middleware\EnsureAccountIsActive;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,7 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Trusting the host lets the app know the visitor's real address and that the page is secure.
         $middleware->trustProxies(at: '*');
 
-        $middleware->web(append: [EnsureAccountIsActive::class]);
+        // Changing a password logs the person out everywhere else.
+        $middleware->authenticateSessions();
+
+        $middleware->web(append: [EnsureAccountIsActive::class, EndIdleSession::class, AddSecurityHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
