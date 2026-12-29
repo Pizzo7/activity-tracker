@@ -4,6 +4,7 @@ use App\Livewire\Auth\ChoosePassword;
 use App\Livewire\Staff\ManageStaff;
 use App\Models\User;
 use App\Notifications\TemporaryPassword;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -45,7 +46,7 @@ test('a new person gets their login details by email and chooses their own passw
         return $email->subject === 'Your '.config('app.name').' account' && $email->actionUrl === route('login');
     });
 
-    auth()->logout();
+    Auth::logout();
     $this->post(route('login.store'), ['email' => 'esi@example.com', 'password' => $password]);
     $this->assertAuthenticatedAs($esi);
 

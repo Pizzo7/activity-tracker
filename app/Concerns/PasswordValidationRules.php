@@ -5,6 +5,9 @@ namespace App\Concerns;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rules\Password;
 
+/**
+ * What a password must look like. The strength itself is set once, in AppServiceProvider.
+ */
 trait PasswordValidationRules
 {
     /**

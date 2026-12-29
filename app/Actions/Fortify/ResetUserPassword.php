@@ -7,6 +7,9 @@ use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\ResetsUserPasswords;
 
+/**
+ * Saves the new password that someone chose through "Forgot password".
+ */
 class ResetUserPassword implements ResetsUserPasswords
 {
     use PasswordValidationRules;

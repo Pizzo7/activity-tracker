@@ -7,15 +7,8 @@
     gap: 0.625rem 1.5rem;
 }
 
-/* The column names make sense only when there are columns. */
-@media (max-width: 63.99rem) {
-    .staff-row-names {
-        display: none;
-    }
-}
-
 @media (min-width: 64rem) {
     .staff-row {
-        grid-template-columns: minmax(0, 1.5fr) 5.5rem minmax(0, 1.1fr) 6.5rem 9.5rem;
+        grid-template-columns: minmax(0, 1.5fr) 5.5rem minmax(0, 1.1fr) 6.5rem 5rem;
     }
 }

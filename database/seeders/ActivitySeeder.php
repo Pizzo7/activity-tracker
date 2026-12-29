@@ -7,6 +7,9 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Adds the demo activities.
+ */
 class ActivitySeeder extends Seeder
 {
     // The activity titles live here once, so other seeders can refer to them safely.

@@ -262,3 +262,23 @@ test('the board points out work that was missed on the days before', function ()
     leaveUpdate($this->activity, $this->ama, '2026-12-28', ActivityStatus::Done, 'All good.');
     Livewire::test(DailyBoard::class)->assertDontSee('No update since');
 });
+
+test('the list can be filtered by status and searched', function () {
+    $done = Activity::forceCreate(['title' => 'Review logs', 'is_active' => true, 'created_at' => '2026-12-01 08:00:00']);
+    leaveUpdate($done, $this->ama, today()->toDateString(), ActivityStatus::Done, 'No errors.');
+
+    $board = Livewire::actingAs($this->ama)->test(DailyBoard::class)->assertSee(['All (2)', 'Pending (1)', 'Done (1)']);
+    $titles = fn (): array => $board->instance()->listed()->pluck('title')->all();
+
+    expect($titles())->toBe([$this->activity->title, 'Review logs']); // pending first
+    $board->set('show', 'pending');
+    expect($titles())->toBe([$this->activity->title]);
+    $board->set('show', 'done');
+    expect($titles())->toBe(['Review logs']);
+
+    $board->set('show', '')->set('search', ' LOGS');
+    expect($titles())->toContain('Review logs')->not->toContain('Nothing');
+
+    $board->set('search', 'printer')->assertSee('No activity matches.')->call('clearFilters');
+    expect($titles())->toHaveCount(2);
+});

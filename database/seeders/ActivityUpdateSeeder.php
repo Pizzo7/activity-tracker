@@ -13,6 +13,9 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Adds two months of demo history to the demo activities.
+ */
 class ActivityUpdateSeeder extends Seeder
 {
     /**

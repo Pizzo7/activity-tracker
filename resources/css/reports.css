@@ -2,6 +2,32 @@
  * The reports page.
  */
 
+/* Search and filters: under each other on a phone, two by two on a tablet, and one row on a computer. */
+.report-filters {
+    display: grid;
+    gap: 0.75rem;
+}
+
+@media (min-width: 40rem) {
+    .report-filters {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .report-filters > :first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (min-width: 72rem) {
+    .report-filters {
+        grid-template-columns: minmax(0, 1fr) 8.25rem 9.75rem 9.75rem 8.25rem;
+    }
+
+    .report-filters > :first-child {
+        grid-column: auto;
+    }
+}
+
 /* One update. On a phone: time and status on top, then the work, then the person. */
 .report-row {
     display: grid;

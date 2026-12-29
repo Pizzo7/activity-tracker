@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
+/**
+ * Settings for the whole app: who may do what, and how strict passwords and links are.
+ */
 class AppServiceProvider extends ServiceProvider
 {
     /**

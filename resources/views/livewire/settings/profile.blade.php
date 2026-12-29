@@ -33,7 +33,7 @@
                 @foreach (['Full name' => $user->name, 'Email address' => $user->email, 'Staff ID' => $user->staff_id, 'Job title' => $user->jobTitle?->name] as $label => $value)
                     <div class="min-w-0">
                         <dt class="text-sm text-zinc-600 dark:text-zinc-300">{{ $label }}</dt>
-                        <dd class="mt-0.5 font-medium break-words text-zinc-900 dark:text-white">{{ $value ?? 'Not set' }}</dd>
+                        <dd class="mt-0.5 font-medium wrap-break-word text-zinc-900 dark:text-white">{{ $value ?? 'Not set' }}</dd>
                     </div>
                 @endforeach
             </dl>

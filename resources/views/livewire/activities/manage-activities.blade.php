@@ -1,55 +1,102 @@
-@php
-    [$active, $inactive] = $this->activities->partition(fn ($activity) => $activity->is_active);
-@endphp
-
 <section class="mx-auto w-full max-w-6xl">
     <x-page-header title="Activities" description="The checklist that appears on the daily board every day.">
-        <flux:input type="search" icon="magnifying-glass" aria-label="Search activities" placeholder="Search activities" wire:model.live.debounce.300ms="search" class="w-60" />
         <flux:button variant="primary" icon="plus" wire:click="create">Add activity</flux:button>
     </x-page-header>
 
-    @if ($this->activities->isEmpty())
-        <p class="mt-10 rounded-xl border border-dashed border-zinc-300 p-10 text-center text-zinc-600 dark:border-zinc-600 dark:text-zinc-300">
-            {{ $search === '' ? 'No activities yet. Add the first one to start the daily checklist.' : 'No activity matches your search.' }}
-        </p>
-    @endif
+    <x-panel class="mt-6">
+        @if ($this->total === 0)
+            <p class="py-10 text-center text-zinc-600 dark:text-zinc-300">No activities yet. Add the first one to start the daily checklist.</p>
+        @else
+            {{-- Search and filters. The list changes as soon as one of them changes. --}}
+            <div class="activity-filters">
+                <flux:input type="search" label="Search" icon="magnifying-glass" placeholder="Title or description" wire:model.live.debounce.300ms="search" />
 
-    @foreach (['On the daily board' => $active, 'Switched off' => $inactive] as $heading => $activities)
-        @continue($activities->isEmpty())
+                <flux:select label="Added" wire:model.live="added">
+                    <flux:select.option value="">Any time</flux:select.option>
+                    @foreach ($this::ADDED as $value => $label)
+                        <flux:select.option value="{{ $value }}">{{ $label }}</flux:select.option>
+                    @endforeach
+                </flux:select>
 
-        <x-panel class="mt-6">
-            <x-section-heading :title="$heading" :count="$activities->count()" :color="$loop->first ? 'done' : 'off'" />
+                <flux:select label="Show" wire:model.live="show">
+                    <flux:select.option value="">All activities</flux:select.option>
+                    @foreach ($this::SHOW as $value => $label)
+                        <flux:select.option value="{{ $value }}">{{ $label }}</flux:select.option>
+                    @endforeach
+                </flux:select>
 
-            <ul class="mt-4 divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
-                @foreach ($activities as $activity)
-                    <li wire:key="activity-{{ $activity->id }}" class="grid items-start gap-x-8 gap-y-3 py-5 md:grid-cols-[5fr_3fr_auto]">
-                        <div>
-                            <h3 class="font-medium text-zinc-900 dark:text-white">{{ $activity->title }}</h3>
-                            @if ($activity->description)
-                                <p class="mt-1 max-w-prose text-sm text-zinc-600 dark:text-zinc-300">{{ $activity->description }}</p>
-                            @endif
-                        </div>
+                <flux:select label="Order" wire:model.live="sort">
+                    @foreach ($this::SORT as $value => $label)
+                        <flux:select.option value="{{ $value }}">{{ $label }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            </div>
 
-                        <p class="text-sm text-zinc-600 dark:text-zinc-300">
-                            @if ($activity->latestUpdate)
-                                Last updated {{ $activity->latestUpdate->created_at->format('j M, H:i') }}<br>
-                                by {{ $activity->latestUpdate->user->name }}
-                            @else
-                                Never updated
-                            @endif
-                        </p>
+            <div class="mt-4 flex min-h-8 items-center justify-between gap-4 text-sm text-zinc-600 dark:text-zinc-300">
+                <p role="status">
+                    {{ $this->activities->count() === $this->total ? $this->total : $this->activities->count().' of '.$this->total }}
+                    {{ Str::plural('activity', $this->total) }}
+                </p>
+                @if ($search || $added || $show)
+                    <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="clearFilters">Clear filters</flux:button>
+                @endif
+            </div>
 
-                        <div class="flex gap-2 md:w-44">
-                            <flux:button size="sm" wire:click="edit({{ $activity->id }})">Edit</flux:button>
-                            <flux:button size="sm" variant="ghost" wire:click="toggleActive({{ $activity->id }})">
-                                {{ $activity->is_active ? 'Switch off' : 'Switch on' }}
-                            </flux:button>
-                        </div>
-                    </li>
-                @endforeach
-            </ul>
-        </x-panel>
-    @endforeach
+            <div class="fades-while-loading mt-2">
+                {{-- Column names, for wide screens only --}}
+                <div class="list-head activity-row" aria-hidden="true">
+                    <span>Activity</span>
+                    <span>Added</span>
+                    <span>Last update</span>
+                </div>
+
+                <div class="divide-y divide-zinc-200 dark:divide-zinc-700">
+                    @forelse ($this->activities as $activity)
+                        <article wire:key="activity-{{ $activity->id }}" class="list-row activity-row">
+                            <div class="min-w-0">
+                                <h2 class="font-medium wrap-break-word text-zinc-900 dark:text-white">
+                                    {{ $activity->title }}
+                                    @unless ($activity->is_active)
+                                        <span class="ms-1 inline-block rounded-md bg-pending/25 px-2 py-0.5 text-xs font-medium text-pending-ink">Switched off</span>
+                                    @endunless
+                                </h2>
+                                @if ($activity->description)
+                                    <p class="mt-0.5 text-sm wrap-break-word text-zinc-600 dark:text-zinc-300">{{ $activity->description }}</p>
+                                @endif
+                            </div>
+
+                            <p class="text-sm text-zinc-600 dark:text-zinc-300">
+                                <span class="lg:hidden">Added</span>
+                                <span class="text-zinc-900 lg:block dark:text-white">{{ $activity->created_at->format('j M Y') }}</span>
+                                {{ $activity->creator ? 'by '.$activity->creator->name : '' }}
+                            </p>
+
+                            <p class="text-sm text-zinc-600 dark:text-zinc-300">
+                                @if ($activity->latestUpdate)
+                                    <span class="lg:hidden">Last updated</span>
+                                    <span class="text-zinc-900 lg:block dark:text-white">{{ $activity->latestUpdate->created_at->format('j M, H:i') }}</span>
+                                    by {{ $activity->latestUpdate->user->name }}
+                                @else
+                                    Never updated
+                                @endif
+                            </p>
+
+                            <div class="flex gap-1">
+                                <x-icon-button icon="pencil-square" name="Edit" :of="$activity->title" wire:click="edit({{ $activity->id }})" />
+                                <x-icon-button icon="power" :name="$activity->is_active ? 'Switch off' : 'Switch on'" :of="$activity->title" wire:click="toggleActive({{ $activity->id }})" />
+                                {{-- Only an activity without any history can be deleted. --}}
+                                @unless ($activity->latestUpdate)
+                                    <x-icon-button icon="trash" name="Delete" :of="$activity->title" wire:click="delete({{ $activity->id }})" wire:confirm="Delete this activity? It has no updates, so no history is lost." />
+                                @endunless
+                            </div>
+                        </article>
+                    @empty
+                        <p class="py-10 text-center text-sm text-zinc-600 dark:text-zinc-300">No activity matches your search.</p>
+                    @endforelse
+                </div>
+            </div>
+        @endif
+    </x-panel>
 
     <x-recent-changes :changes="$this->recentChanges" />
 

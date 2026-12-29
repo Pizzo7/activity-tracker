@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Settings;
 
-use Flux\Flux;
+use App\Concerns\ShowsSuccess;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -15,6 +15,8 @@ use Livewire\Component;
 #[Title('Profile settings')]
 class Profile extends Component
 {
+    use ShowsSuccess;
+
     public string $phone = '';
 
     /**
@@ -36,6 +38,6 @@ class Profile extends Component
 
         Auth::user()->update($details);
 
-        Flux::toast(variant: 'success', heading: 'Phone number saved', text: "Colleagues now see {$this->phone} next to your updates.");
+        $this->showSuccess('Phone number saved', "Colleagues now see {$this->phone} next to your updates.");
     }
 }

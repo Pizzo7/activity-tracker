@@ -22,14 +22,14 @@
         @forelse ($this->jobTitles as $jobTitle)
             <li wire:key="job-title-{{ $jobTitle->id }}" class="flex items-center justify-between gap-4 py-2.5">
                 <div class="min-w-0">
-                    <p class="font-medium break-words text-zinc-900 dark:text-white">{{ $jobTitle->name }}</p>
+                    <p class="font-medium wrap-break-word text-zinc-900 dark:text-white">{{ $jobTitle->name }}</p>
                     <p class="text-sm text-zinc-600 dark:text-zinc-300">{{ $jobTitle->users_count === 0 ? 'Nobody' : $jobTitle->users_count.' '.Str::plural('person', $jobTitle->users_count) }}</p>
                 </div>
                 <div class="flex shrink-0 gap-1">
-                    <flux:button size="sm" wire:click="edit({{ $jobTitle->id }})" aria-label="Rename {{ $jobTitle->name }}">Rename</flux:button>
+                    <x-icon-button icon="pencil-square" name="Rename" :of="$jobTitle->name" wire:click="edit({{ $jobTitle->id }})" />
                     {{-- A title that someone has cannot be removed. --}}
                     @if ($jobTitle->users_count === 0)
-                        <flux:button size="sm" variant="ghost" wire:click="delete({{ $jobTitle->id }})" aria-label="Remove {{ $jobTitle->name }}">Remove</flux:button>
+                        <x-icon-button icon="trash" name="Remove" :of="$jobTitle->name" wire:click="delete({{ $jobTitle->id }})" />
                     @endif
                 </div>
             </li>

@@ -6,6 +6,7 @@
 @import './settings.css';
 @import './reports.css';
 @import './staff.css';
+@import './board.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -81,7 +82,7 @@
 }
 
 [data-flux-label] {
-    @apply  !mb-0 !leading-tight;
+    @apply  mb-0! leading-tight!;
 }
 
 input:focus[data-flux-control],
@@ -335,13 +336,22 @@ select:focus[data-flux-control] {
     }
 }
 
-/* A success message: a green edge, just below the top bar. */
+/* A success message has a green edge. */
 [data-flux-toast-dialog][data-variant='success'] > div {
     border-left: 4px solid var(--color-done);
 }
 
-[data-flux-toast-dialog] {
-    margin-top: 4.25rem;
+/* The box around a row of choices. */
+.choices {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 0.5rem;
+    background: var(--color-zinc-100);
+}
+
+.dark .choices {
+    background: var(--color-zinc-700);
 }
 
 /* A row of choices, such as "Last 7 days" or "Unread". The chosen one looks raised. */
@@ -387,6 +397,46 @@ select:focus[data-flux-control] {
 /* Room above it, so it does not end up right under the top bar. */
 .points-out {
     scroll-margin-top: calc(var(--spacing-topbar) + 1.5rem);
+}
+
+/* A list that reads like a table: shaded column names, and rows that light up under the mouse. */
+.list-head {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--color-zinc-100);
+    color: var(--color-zinc-700);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.dark .list-head {
+    background: var(--color-zinc-700);
+    color: var(--color-zinc-200);
+}
+
+/* The column names make sense only when there are columns. */
+@media (max-width: 63.99rem) {
+    .list-head {
+        display: none;
+    }
+}
+
+.list-row {
+    padding-block: 0.875rem;
+}
+
+@media (min-width: 64rem) {
+    .list-row {
+        padding-inline: 0.75rem;
+    }
+
+    .list-row:hover {
+        background: color-mix(in srgb, var(--color-zinc-100) 55%, transparent);
+    }
+
+    .dark .list-row:hover {
+        background: color-mix(in srgb, var(--color-zinc-700) 35%, transparent);
+    }
 }
 
 /* The row that a link points to (its "#..." address) blinks three times, and then stays lightly marked. */

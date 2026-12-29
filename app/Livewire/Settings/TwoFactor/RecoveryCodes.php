@@ -2,14 +2,19 @@
 
 namespace App\Livewire\Settings\TwoFactor;
 
+use App\Concerns\ShowsSuccess;
 use Exception;
-use Flux\Flux;
 use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
+/**
+ * The codes that let someone in when they have lost the phone they use for 2FA.
+ */
 class RecoveryCodes extends Component
 {
+    use ShowsSuccess;
+
     /** @var list<string> */
     #[Locked]
     public array $recoveryCodes = [];
@@ -31,7 +36,7 @@ class RecoveryCodes extends Component
 
         $this->loadRecoveryCodes();
 
-        Flux::toast(variant: 'success', heading: 'New recovery codes made', text: 'Your old codes no longer work.');
+        $this->showSuccess('New recovery codes made', 'Your old codes no longer work.');
     }
 
     /**

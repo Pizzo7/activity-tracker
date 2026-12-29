@@ -2,7 +2,7 @@
 
 namespace App\Livewire;
 
-use Flux\Flux;
+use App\Concerns\ShowsSuccess;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +19,7 @@ use Livewire\WithPagination;
 #[Title('Notifications')]
 class Notifications extends Component
 {
+    use ShowsSuccess;
     use WithPagination;
 
     private const ROWS_PER_PAGE = 20;
@@ -45,6 +46,9 @@ class Notifications extends Component
         return Auth::user()->unreadNotifications()->count();
     }
 
+    /**
+     * Switch between all notifications and only the unread ones.
+     */
     public function show(bool $onlyUnread): void
     {
         $this->onlyUnread = $onlyUnread;
@@ -62,29 +66,38 @@ class Notifications extends Component
         $this->dispatch('notifications-changed');
     }
 
+    /**
+     * Mark every one as read. They stay in the list.
+     */
     public function markAllAsRead(): void
     {
         Auth::user()->unreadNotifications()->update(['read_at' => now()]);
 
         $this->dispatch('notifications-changed');
-        Flux::toast(variant: 'success', heading: 'All marked as read', text: 'You have no unread notifications.');
+        $this->showSuccess('All marked as read', 'You have no unread notifications.');
     }
 
+    /**
+     * Delete one. The update it was about is not touched.
+     */
     public function delete(string $id): void
     {
         $this->find($id)->delete();
 
         $this->dispatch('notifications-changed');
-        Flux::toast(variant: 'success', heading: 'Notification deleted', text: 'The update itself stays in the reports.');
+        $this->showSuccess('Notification deleted', 'The update itself stays in the reports.');
     }
 
+    /**
+     * Delete all of them.
+     */
     public function clear(): void
     {
         Auth::user()->notifications()->delete();
         $this->resetPage();
 
         $this->dispatch('notifications-changed');
-        Flux::toast(variant: 'success', heading: 'Notifications cleared', text: 'The updates themselves stay in the reports.');
+        $this->showSuccess('Notifications cleared', 'The updates themselves stay in the reports.');
     }
 
     /**

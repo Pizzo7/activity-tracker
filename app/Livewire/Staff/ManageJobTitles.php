@@ -3,8 +3,8 @@
 namespace App\Livewire\Staff;
 
 use App\Concerns\RecordsAdminChanges;
+use App\Concerns\ShowsSuccess;
 use App\Models\JobTitle;
-use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -17,6 +17,7 @@ use Livewire\Component;
 class ManageJobTitles extends Component
 {
     use RecordsAdminChanges;
+    use ShowsSuccess;
 
     // The title being renamed. Empty (null) means we are adding a new one.
     #[Locked]
@@ -73,9 +74,17 @@ class ManageJobTitles extends Component
         $jobTitle->fill(['name' => $this->name])->save();
 
         if ($jobTitle->wasRecentlyCreated) {
-            $this->tell("Added the job title \"{$this->name}\"", 'Job title added', "You can now choose \"{$this->name}\" for a person.");
+            $this->tell(
+                "Added the job title \"{$this->name}\"",
+                'Job title added',
+                "You can now choose \"{$this->name}\" for a person.",
+            );
         } elseif ($jobTitle->wasChanged()) {
-            $this->tell("Renamed the job title \"{$oldName}\" to \"{$this->name}\"", 'Job title renamed', "Everyone who had \"{$oldName}\" now has \"{$this->name}\".");
+            $this->tell(
+                "Renamed the job title \"{$oldName}\" to \"{$this->name}\"",
+                'Job title renamed',
+                "Everyone who had \"{$oldName}\" now has \"{$this->name}\".",
+            );
         }
 
         $this->cancel();
@@ -91,7 +100,11 @@ class ManageJobTitles extends Component
         abort_if($jobTitle->users_count > 0, 403, 'People still have this job title.');
 
         $jobTitle->delete();
-        $this->tell("Removed the job title \"{$jobTitle->name}\"", 'Job title removed', "\"{$jobTitle->name}\" is no longer in the list.");
+        $this->tell(
+            "Removed the job title \"{$jobTitle->name}\"",
+            'Job title removed',
+            "\"{$jobTitle->name}\" is no longer in the list.",
+        );
         $this->cancel();
     }
 
@@ -107,6 +120,6 @@ class ManageJobTitles extends Component
     {
         $this->recordChange($change);
         $this->dispatch('job-titles-changed');
-        Flux::toast(variant: 'success', heading: $heading, text: $text);
+        $this->showSuccess($heading, $text);
     }
 }

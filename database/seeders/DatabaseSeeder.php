@@ -8,6 +8,9 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Starts all the demo data, in the right order.
+ */
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;

@@ -68,7 +68,7 @@ test('a live site without email says so, instead of promising a link', function 
 
 test('a page that only refreshes itself does not keep someone logged in', function () {
     $person = User::factory()->create();
-    $refresh = ['components' => [['snapshot' => '{}', 'updates' => [], 'calls' => [['method' => 'refreshBoard', 'params' => []]]]]];
+    $refresh = ['components' => [['snapshot' => '{}', 'updates' => [], 'calls' => [['method' => 'refreshBoard', 'params' => []], ['method' => 'refreshBell', 'params' => []]]]]];
     $middleware = new EndIdleSession;
     $send = function (string $url, array $data = []) use ($middleware, $person) {
         $request = Request::create($url, $data === [] ? 'GET' : 'POST', $data);

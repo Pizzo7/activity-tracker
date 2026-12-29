@@ -4,10 +4,10 @@ namespace App\Livewire\Staff;
 
 use App\Concerns\ProfileValidationRules;
 use App\Concerns\RecordsAdminChanges;
+use App\Concerns\ShowsSuccess;
 use App\Models\JobTitle;
 use App\Models\User;
 use App\Notifications\TemporaryPassword;
-use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
@@ -31,12 +31,16 @@ class ManageStaff extends Component
 {
     use ProfileValidationRules;
     use RecordsAdminChanges;
+    use ShowsSuccess;
 
     // The columns an admin can change, with the words for the list of changes.
     private const COLUMNS = [
         'name' => 'name', 'email' => 'email', 'staff_id' => 'staff ID', 'phone' => 'phone',
         'job_title_id' => 'job title', 'role' => 'role',
     ];
+
+    // The columns that the search box looks in.
+    private const SEARCHED = ['name', 'staff_id', 'email', 'phone'];
 
     // The search and the filters. They are kept in the page address, so a list can be shared as a link.
     #[Url]
@@ -110,7 +114,10 @@ class ManageStaff extends Component
         return User::query()
             ->with('jobTitle')
             // when() adds a rule only if that filter was used.
-            ->when(trim($this->search), fn (Builder $query, string $words) => $query->whereAny(['name', 'staff_id', 'email', 'phone'], 'like', "%{$words}%"))
+            ->when(
+                trim($this->search),
+                fn (Builder $query, string $words) => $query->whereAny(self::SEARCHED, 'like', "%{$words}%"),
+            )
             ->when($this->withJobTitle, fn (Builder $query, string $id) => $query->where('job_title_id', (int) $id))
             ->when($this->withRole, fn (Builder $query, string $role) => $query->where('role', $role))
             ->orderByDesc('is_active')
@@ -186,12 +193,7 @@ class ManageStaff extends Component
      */
     public function save(): void
     {
-        // Remove extra spaces first, so "AS-0002 " is the same staff ID as "AS-0002".
-        $this->name = trim($this->name);
-        $this->email = Str::lower(trim($this->email));
-        $this->staffId = trim($this->staffId);
-        $this->phone = trim($this->phone);
-
+        $this->removeSpaces();
         $this->validate($this->rules());
 
         $user = $this->userId === null ? new User : User::findOrFail($this->userId);
@@ -220,7 +222,7 @@ class ManageStaff extends Component
         $this->showForm = false;
 
         if ($password === null) {
-            Flux::toast(variant: 'success', heading: 'Changes saved', text: "The details of {$user->name} are up to date.");
+            $this->showSuccess('Changes saved', "The details of {$user->name} are up to date.");
         } else {
             $this->sendPassword($user, $password, isNewAccount: true);
         }
@@ -264,16 +266,26 @@ class ManageStaff extends Component
         $user->save();
         $this->recordChange(($user->is_active ? 'Switched on' : 'Switched off')." {$user->name}");
 
-        Flux::toast(
-            variant: 'success',
-            heading: $user->is_active ? 'Login switched on' : 'Login switched off',
-            text: $user->is_active ? "{$user->name} can log in again." : "{$user->name} can no longer log in. Their history is kept.",
+        $this->showSuccess(
+            $user->is_active ? 'Login switched on' : 'Login switched off',
+            $user->is_active ? "{$user->name} can log in again." : "{$user->name} can no longer log in. Their history is kept.",
         );
     }
 
     protected function area(): string
     {
         return 'staff';
+    }
+
+    /**
+     * Remove extra spaces, so "AS-0002 " is the same staff ID as "AS-0002".
+     */
+    private function removeSpaces(): void
+    {
+        $this->name = trim($this->name);
+        $this->email = Str::lower(trim($this->email));
+        $this->staffId = trim($this->staffId);
+        $this->phone = trim($this->phone);
     }
 
     /**
@@ -286,7 +298,10 @@ class ManageStaff extends Component
         if (config('mail.default') !== 'log') {
             try {
                 $user->notify(new TemporaryPassword($password, $isNewAccount));
-                Flux::toast(variant: 'success', heading: $isNewAccount ? 'Person added' : 'New password sent', text: "We emailed the login details to {$user->email}.");
+                $this->showSuccess(
+                    $isNewAccount ? 'Person added' : 'New password sent',
+                    "We emailed the login details to {$user->email}.",
+                );
 
                 return;
             } catch (Throwable $problem) {

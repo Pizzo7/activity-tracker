@@ -19,6 +19,9 @@ class TellTheTeam
     // Old notifications are removed by themselves after this many days.
     public const DAYS_KEPT = 30;
 
+    /**
+     * Someone updated an activity.
+     */
     public function aboutUpdate(ActivityUpdate $update): void
     {
         $name = $update->user->name;
@@ -27,19 +30,27 @@ class TellTheTeam
             // Opens today's board, because that is where the next person continues.
             $this->tell($update->user, new ActivityNews($update->activity, "{$name} left this pending", $update->remark));
         } elseif ($this->wasPendingBefore($update)) {
-            $this->tell($update->user, new ActivityNews($update->activity, "{$name} finished this", $update->remark, $update->work_date->toDateString()));
+            $day = $update->work_date->toDateString();
+            $this->tell($update->user, new ActivityNews($update->activity, "{$name} finished this", $update->remark, $day));
         }
     }
 
+    /**
+     * An admin added an activity.
+     */
     public function aboutNewActivity(Activity $activity, User $admin): void
     {
         $this->tell($admin, new ActivityNews($activity, "{$admin->name} added this activity", $activity->description));
     }
 
+    /**
+     * Was the work still pending until this update?
+     */
     private function wasPendingBefore(ActivityUpdate $update): bool
     {
         return ActivityUpdate::where('activity_id', $update->activity_id)
             ->where('id', '<', $update->id)
+            ->where('work_date', '<=', $update->work_date) // a later day says nothing about this one
             ->latest('work_date')
             ->latest('id')
             ->first()?->status === ActivityStatus::Pending;

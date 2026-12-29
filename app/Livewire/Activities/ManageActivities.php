@@ -4,12 +4,14 @@ namespace App\Livewire\Activities;
 
 use App\Actions\TellTheTeam;
 use App\Concerns\RecordsAdminChanges;
+use App\Concerns\ShowsSuccess;
 use App\Enums\ActivityStatus;
 use App\Models\Activity;
-use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -25,10 +27,27 @@ use Livewire\Component;
 class ManageActivities extends Component
 {
     use RecordsAdminChanges;
+    use ShowsSuccess;
 
-    // The words in the search box. They are kept in the page address.
+    // How many days back "Added" looks, with the words people see.
+    public const ADDED = ['1' => 'Today', '7' => 'Last 7 days', '30' => 'Last 30 days'];
+
+    public const SHOW = ['on' => 'On the daily board', 'off' => 'Switched off'];
+
+    public const SORT = ['newest' => 'Newest first', 'oldest' => 'Oldest first', 'title' => 'A to Z'];
+
+    // The search and the filters. They are kept in the page address.
     #[Url]
     public string $search = '';
+
+    #[Url]
+    public string $added = '';
+
+    #[Url]
+    public string $show = '';
+
+    #[Url]
+    public string $sort = 'newest';
 
     // Is the add/edit window open?
     public bool $showForm = false;
@@ -52,19 +71,55 @@ class ManageActivities extends Component
     }
 
     /**
-     * The list shown on the page: switched-on activities first, then A to Z.
+     * The activities that match the search and the filters. Switched-off ones always come last.
      *
      * @return Collection<int, Activity>
      */
     #[Computed]
     public function activities(): Collection
     {
+        [$column, $direction] = match ($this->sort) {
+            'oldest' => ['created_at', 'asc'],
+            'title' => ['title', 'asc'],
+            default => ['created_at', 'desc'],
+        };
+
         return Activity::query()
-            ->with('latestUpdate.user')
-            ->when(trim($this->search), fn (Builder $query, string $words) => $query->whereAny(['title', 'description'], 'like', "%{$words}%"))
+            ->with(['creator', 'latestUpdate.user'])
+            // when() adds a rule only if that filter was used.
+            ->when(
+                trim($this->search),
+                fn (Builder $query, string $words) => $query->whereAny(['title', 'description'], 'like', "%{$words}%"),
+            )
+            ->when(
+                isset(self::ADDED[$this->added]),
+                fn (Builder $query) => $query->where('created_at', '>=', today()->subDays((int) $this->added - 1)),
+            )
+            ->when(
+                isset(self::SHOW[$this->show]),
+                fn (Builder $query) => $query->where('is_active', $this->show === 'on'),
+            )
             ->orderByDesc('is_active')
-            ->orderBy('title')
+            ->orderBy($column, $direction)
+            ->orderBy('title') // several can be added at the same moment
             ->get();
+    }
+
+    /**
+     * How many activities there are without any search or filter.
+     */
+    #[Computed]
+    public function total(): int
+    {
+        return Activity::count();
+    }
+
+    /**
+     * Show every activity again. The order stays the same.
+     */
+    public function clearFilters(): void
+    {
+        $this->reset('search', 'added', 'show');
     }
 
     /**
@@ -113,15 +168,15 @@ class ManageActivities extends Component
             $activity = Activity::create([...$details, 'created_by' => Auth::id()]);
             app(TellTheTeam::class)->aboutNewActivity($activity, Auth::user());
             $this->recordChange("Added \"{$this->title}\"");
-            $heading = 'Activity added';
+            [$heading, $state] = ['Activity added', 'now on the daily board'];
         } else {
             $this->change(Activity::findOrFail($this->activityId), $details);
-            $heading = 'Changes saved';
+            [$heading, $state] = ['Changes saved', 'up to date'];
         }
 
         $this->showForm = false;
 
-        Flux::toast(variant: 'success', heading: $heading, text: "\"{$this->title}\" is ".($this->activityId === null ? 'now on the daily board.' : 'up to date.'));
+        $this->showSuccess($heading, "\"{$this->title}\" is {$state}.");
     }
 
     /**
@@ -139,11 +194,32 @@ class ManageActivities extends Component
 
         $this->recordChange(($activity->is_active ? 'Switched on' : 'Switched off')." \"{$activity->title}\"");
 
-        Flux::toast(variant: 'success', heading: $activity->is_active ? 'Activity switched on' : 'Activity switched off', text: match (true) {
+        $isStillPending = $activity->latestUpdate?->status === ActivityStatus::Pending;
+
+        $this->showSuccess($activity->is_active ? 'Activity switched on' : 'Activity switched off', match (true) {
             $activity->is_active => "\"{$activity->title}\" is on the daily board again.",
-            $activity->latestUpdate?->status === ActivityStatus::Pending => "\"{$activity->title}\" stays on the daily board until its pending work is done.",
+            $isStillPending => "\"{$activity->title}\" stays on the daily board until its pending work is done.",
             default => "\"{$activity->title}\" has left the daily board. Its history is kept.",
         });
+    }
+
+    /**
+     * Delete an activity that was added by mistake. Once it has an update it has a history,
+     * and then it can only be switched off.
+     */
+    public function delete(int $id): void
+    {
+        $activity = Activity::findOrFail($id);
+
+        abort_if($activity->updates()->exists(), 403, 'This activity has a history. Switch it off instead.');
+
+        DB::transaction(function () use ($activity) {
+            DatabaseNotification::where('data->activity_id', $activity->id)->delete();
+            $activity->delete();
+        });
+
+        $this->recordChange("Deleted \"{$activity->title}\"");
+        $this->showSuccess('Activity deleted', "\"{$activity->title}\" had no updates, so no history is lost.");
     }
 
     protected function area(): string

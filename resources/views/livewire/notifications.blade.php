@@ -3,7 +3,7 @@
 
     <x-panel class="mt-6">
         <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-            <div class="flex gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-700" role="group" aria-label="Which notifications to show">
+            <div class="choices" role="group" aria-label="Which notifications to show">
                 <button type="button" wire:click="show(false)" aria-pressed="{{ $onlyUnread ? 'false' : 'true' }}" class="choice-button">All</button>
                 <button type="button" wire:click="show(true)" aria-pressed="{{ $onlyUnread ? 'true' : 'false' }}" class="choice-button">Unread ({{ $this->unread }})</button>
             </div>
@@ -23,9 +23,9 @@
 
                     <div class="flex flex-wrap gap-1 max-sm:ps-5">
                         {{-- Opens the daily board at this activity. A full page load, so the browser can point it out. --}}
-                        <flux:button size="sm" :href="route('board', array_filter(['date' => $notification->data['date']])).'#activity-'.$notification->data['activity_id']">Open</flux:button>
-                        <flux:button size="sm" variant="ghost" wire:click="toggleRead('{{ $notification->id }}')">{{ $notification->read_at === null ? 'Mark as read' : 'Mark as unread' }}</flux:button>
-                        <flux:button size="sm" variant="ghost" icon="trash" wire:click="delete('{{ $notification->id }}')" aria-label="Delete this notification" />
+                        <x-icon-button icon="arrow-top-right-on-square" name="Open on the daily board" :href="route('board', array_filter(['date' => $notification->data['date']])).'#activity-'.$notification->data['activity_id']" />
+                        <x-icon-button :icon="$notification->read_at === null ? 'envelope-open' : 'envelope'" :name="$notification->read_at === null ? 'Mark as read' : 'Mark as unread'" wire:click="toggleRead('{{ $notification->id }}')" />
+                        <x-icon-button icon="trash" name="Delete" wire:click="delete('{{ $notification->id }}')" />
                     </div>
                 </li>
             @empty

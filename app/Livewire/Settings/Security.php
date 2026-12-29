@@ -3,8 +3,8 @@
 namespace App\Livewire\Settings;
 
 use App\Concerns\PasswordValidationRules;
+use App\Concerns\ShowsSuccess;
 use Exception;
-use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
@@ -18,10 +18,15 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
+/**
+ * The page where people change their password and switch two-factor authentication (2FA) on or off.
+ * Fortify does the secure part of 2FA. This class only leads the person through the steps.
+ */
 #[Title('Security settings')]
 class Security extends Component
 {
     use PasswordValidationRules;
+    use ShowsSuccess;
 
     public string $current_password = '';
 
@@ -90,7 +95,7 @@ class Security extends Component
 
         $this->reset('current_password', 'password', 'password_confirmation');
 
-        Flux::toast(variant: 'success', heading: 'Password changed', text: 'You are logged out on your other devices.');
+        $this->showSuccess('Password changed', 'You are logged out on your other devices.');
     }
 
     /**
@@ -161,7 +166,7 @@ class Security extends Component
 
         $this->twoFactorEnabled = true;
 
-        Flux::toast(variant: 'success', heading: 'Two-factor authentication is on', text: 'Now save your recovery codes in a safe place.');
+        $this->showSuccess('Two-factor authentication is on', 'Now save your recovery codes in a safe place.');
     }
 
     /**
@@ -183,7 +188,7 @@ class Security extends Component
 
         $this->twoFactorEnabled = false;
 
-        Flux::toast(variant: 'success', heading: 'Two-factor authentication is off', text: 'You need only your password to log in.');
+        $this->showSuccess('Two-factor authentication is off', 'You need only your password to log in.');
     }
 
     /**

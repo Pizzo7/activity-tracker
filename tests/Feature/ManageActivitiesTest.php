@@ -105,3 +105,46 @@ test('activities can be searched by title and description', function () {
         ->set('search', 'NIGHT')->assertSee('Check backup')->assertDontSee('Count SMS')
         ->set('search', 'server')->assertSee('No activity matches your search.');
 });
+
+test('an activity can be deleted only while it has no updates', function () {
+    $admin = User::factory()->admin()->create();
+    $colleague = User::factory()->create();
+
+    $page = Livewire::actingAs($admin)->test(ManageActivities::class)->call('create')->set('title', 'Added by mistake')->call('save');
+    expect($colleague->notifications()->count())->toBe(1);
+
+    $page->call('delete', Activity::sole()->id)->assertSee('No activities yet');
+    expect(Activity::count())->toBe(0)
+        ->and($colleague->notifications()->count())->toBe(0) // it would lead nowhere
+        ->and(AdminChange::latest('id')->first()->description)->toBe('Deleted "Added by mistake"');
+
+    $used = Activity::create(['title' => 'Check backup']);
+    $used->updates()->create(['user_id' => $colleague->id, 'work_date' => today(), 'status' => 'done']);
+
+    $page->call('delete', $used->id)->assertForbidden();
+    expect(Activity::count())->toBe(1);
+});
+
+test('the newest activities come first, and they can be filtered by when they were added', function () {
+    $this->travelTo('2026-12-29 10:00:00');
+    $add = fn (string $title, string $date, bool $isActive = true) => Activity::forceCreate(['title' => $title, 'is_active' => $isActive, 'created_at' => "{$date} 09:00:00"]);
+    $add('Check backup', '2026-11-01');
+    $add('Review logs', '2026-12-23');
+    $add('Count SMS', '2026-12-29');
+    $add('Old report', '2026-12-28', false);
+
+    $page = Livewire::actingAs(User::factory()->admin()->create())->test(ManageActivities::class);
+    $titles = fn (): array => $page->instance()->activities()->pluck('title')->all();
+
+    expect($titles())->toBe(['Count SMS', 'Review logs', 'Check backup', 'Old report']);
+
+    $page->set('added', '1');
+    expect($titles())->toBe(['Count SMS']);
+    $page->set('added', '7');
+    expect($titles())->toBe(['Count SMS', 'Review logs', 'Old report']);
+    $page->set('show', 'off')->assertSee('1 of 4');
+    expect($titles())->toBe(['Old report']);
+
+    $page->call('clearFilters')->set('sort', 'title');
+    expect($titles())->toBe(['Check backup', 'Count SMS', 'Review logs', 'Old report']);
+});

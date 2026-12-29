@@ -45,6 +45,10 @@ class EndIdleSession
         return $next($request);
     }
 
+    /**
+     * Did the page send this request by itself? Then nobody typed or clicked anything:
+     * no box was changed, and every action in it is on the list above.
+     */
     private function isAutomatic(Request $request): bool
     {
         if (! $request->hasHeader('X-Livewire')) {

@@ -88,3 +88,12 @@ test('old notifications disappear by themselves', function () {
 
     expect($this->ama->notifications()->sole()->data['remark'])->toBe('A new problem.');
 });
+
+test('finishing yesterday does not say that the work of today is finished', function () {
+    ($this->update)($this->kofi, 'pending', 'Not today.');
+
+    $yesterday = $this->activity->updates()->create(['user_id' => $this->kofi->id, 'work_date' => '2026-12-28', 'status' => 'done']);
+    app(TellTheTeam::class)->aboutUpdate($yesterday->refresh());
+
+    expect($this->ama->notifications()->count())->toBe(1);
+});

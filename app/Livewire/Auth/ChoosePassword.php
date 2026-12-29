@@ -34,6 +34,9 @@ class ChoosePassword extends Component
         }
     }
 
+    /**
+     * Save the new password and open the page the person wanted.
+     */
     public function save(): void
     {
         $user = Auth::user();

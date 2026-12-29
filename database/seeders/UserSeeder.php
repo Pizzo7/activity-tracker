@@ -11,6 +11,9 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use RuntimeException;
 
+/**
+ * Adds the three demo accounts.
+ */
 class UserSeeder extends Seeder
 {
     // Everyone can read this on GitHub, so it works only on your own computer and in the tests.
@@ -56,7 +59,8 @@ class UserSeeder extends Seeder
 
         // The message never repeats the password, because it can end up in a log.
         if (! $isStrong || Str::contains($password, self::PUBLIC_PASSWORD, ignoreCase: true)) {
-            throw new RuntimeException('Demo accounts need a private DEMO_PASSWORD here: at least 12 characters, with capital and small letters, a number and a symbol. The password from the README is not allowed.');
+            throw new RuntimeException('Demo accounts need a private DEMO_PASSWORD here: at least 12 characters, '
+                .'with capital and small letters, a number and a symbol. The password from the README is not allowed.');
         }
 
         return $password;

@@ -2,13 +2,13 @@
 
 namespace App\Livewire\Reports;
 
+use App\Actions\WriteActivityCsv;
 use App\Concerns\ChecksDates;
+use App\Concerns\ShowsSuccess;
 use App\Enums\ActivityStatus;
 use App\Models\Activity;
 use App\Models\ActivityUpdate;
-use App\Models\User;
 use Carbon\CarbonImmutable;
-use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -28,6 +28,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ActivityReport extends Component
 {
     use ChecksDates, WithPagination;
+    use ShowsSuccess;
 
     private const ROWS_PER_PAGE = 25;
 
@@ -40,12 +41,6 @@ class ActivityReport extends Component
 
     #[Url]
     public string $search = '';
-
-    #[Url]
-    public string $activity = '';
-
-    #[Url]
-    public string $person = '';
 
     #[Url]
     public string $status = '';
@@ -92,7 +87,16 @@ class ActivityReport extends Component
     }
 
     /**
-     * Runs when a quick period is clicked.
+     * The quick period that has the dates on screen. Empty when the person chose other dates.
+     */
+    #[Computed]
+    public function period(): string
+    {
+        return (string) array_search(['from' => $this->from, 'to' => $this->to], $this->periods(), true);
+    }
+
+    /**
+     * Runs when a quick period is chosen.
      */
     public function choosePeriod(string $name): void
     {
@@ -101,11 +105,11 @@ class ActivityReport extends Component
     }
 
     /**
-     * Empty the search and show everyone, every activity and every status again. The dates stay the same.
+     * Empty the search and show every status again. The dates stay the same.
      */
     public function clearFilters(): void
     {
-        $this->reset('search', 'activity', 'person', 'status');
+        $this->reset('search', 'status');
         $this->resetPage();
     }
 
@@ -159,15 +163,15 @@ class ActivityReport extends Component
 
     /**
      * The days when an activity was on the list but nobody updated it, newest day first.
-     * Today is left out, because it is not over. When the report is about certain updates
-     * (a search, one person or one status), this list is empty.
+     * Today is left out, because it is not over. A search looks only at the title here, because there is no remark
+     * or person to search. A report about one status is about updates, so then this list is empty.
      *
      * @return list<array{title: string, days: list<string>}>
      */
     #[Computed]
     public function missed(): array
     {
-        if ($this->search || $this->person || $this->status) {
+        if ($this->status) {
             return [];
         }
 
@@ -180,7 +184,7 @@ class ActivityReport extends Component
             ->map(fn (Collection $updates): array => $updates->map(fn (ActivityUpdate $update): string => $update->work_date->toDateString())->all());
 
         $activities = Activity::query()
-            ->when($this->activity, fn (Builder $query, string $id) => $query->where('id', (int) $id))
+            ->when(trim($this->search), fn (Builder $query, string $words) => $query->whereLike('title', "%{$words}%"))
             ->orderBy('title')
             ->get();
 
@@ -198,28 +202,6 @@ class ActivityReport extends Component
     }
 
     /**
-     * The choices in the "Activity" box. Switched-off ones are included, because they have history.
-     *
-     * @return Collection<int, Activity>
-     */
-    #[Computed]
-    public function activities(): Collection
-    {
-        return Activity::orderBy('title')->get(['id', 'title']);
-    }
-
-    /**
-     * The choices in the "Person" box.
-     *
-     * @return Collection<int, User>
-     */
-    #[Computed]
-    public function people(): Collection
-    {
-        return User::orderBy('name')->get(['id', 'name']);
-    }
-
-    /**
      * Download all the results as a CSV file, which opens in Excel.
      */
     public function export(): ?StreamedResponse
@@ -229,37 +211,14 @@ class ActivityReport extends Component
         }
 
         $count = $this->totals()['updates'];
-        Flux::toast(variant: 'success', heading: 'Report ready', text: number_format($count).' '.Str::plural('update', $count).' in your download. It opens in Excel.');
+        $updates = number_format($count).' '.Str::plural('update', $count);
+        $this->showSuccess('Report ready', "{$updates} in your download. It opens in Excel.");
 
-        return response()->streamDownload(function () {
-            $file = fopen('php://output', 'w');
-
-            if ($file === false) {
-                return;
-            }
-
-            // These three bytes tell Excel the file is UTF-8, so names with accents look right.
-            fwrite($file, "\xEF\xBB\xBF");
-
-            $this->writeRow($file, ['Day', 'Updated at', 'Activity', 'Status', 'Remark', 'Name', 'Staff ID', 'Job title', 'Phone']);
-
-            // lazy() reads a few hundred rows at a time, so a big report does not fill the memory.
-            foreach ($this->results()->with(['activity', 'user.jobTitle'])->orderBy('work_date')->orderBy('id')->lazy(500) as $update) {
-                $this->writeRow($file, [
-                    $update->work_date->toDateString(),
-                    $update->created_at?->format('Y-m-d H:i') ?? '',
-                    $update->activity->title,
-                    $update->status->label(),
-                    $update->remark ?? '',
-                    $update->user->name,
-                    $update->user->staff_id ?? '',
-                    $update->user->jobTitle->name ?? '',
-                    $update->user->phone ?? '',
-                ]);
-            }
-
-            fclose($file);
-        }, "activity-report-{$this->from}-to-{$this->to}.csv", ['Content-Type' => 'text/csv']);
+        return response()->streamDownload(
+            fn () => app(WriteActivityCsv::class)->handle($this->results()),
+            "activity-report-{$this->from}-to-{$this->to}.csv",
+            ['Content-Type' => 'text/csv'],
+        );
     }
 
     /**
@@ -273,32 +232,24 @@ class ActivityReport extends Component
         return ActivityUpdate::query()
             ->betweenDates($this->from, $this->to)
             // when() adds a rule only if that filter was chosen.
-            ->when(trim($this->search), fn (Builder $query, string $words) => $query->where(fn (Builder $query) => $query
-                ->whereLike('remark', "%{$words}%")
-                ->orWhereRelation('activity', 'title', 'like', "%{$words}%")
-                ->orWhereRelation('user', 'name', 'like', "%{$words}%")
-                ->orWhereRelation('user', 'staff_id', 'like', "%{$words}%")))
-            ->when($this->activity, fn (Builder $query, string $id) => $query->where('activity_id', (int) $id))
-            ->when($this->person, fn (Builder $query, string $id) => $query->where('user_id', (int) $id))
-            ->when(ActivityStatus::tryFrom($this->status), fn (Builder $query, ActivityStatus $status) => $query->where('status', $status));
+            ->when(trim($this->search), $this->contains(...))
+            ->when(
+                ActivityStatus::tryFrom($this->status),
+                fn (Builder $query, ActivityStatus $status) => $query->where('status', $status),
+            );
     }
 
     /**
-     * Write one line of the CSV file.
+     * Only the updates with these words in the remark, the activity, or the name or staff ID of the person.
      *
-     * Excel runs any cell that starts with = + - or @ as a formula. Someone could hide
-     * a harmful formula in a remark, so we put a ' in front to make it plain text.
-     *
-     * @param  resource  $file
-     * @param  list<string>  $cells
+     * @param  Builder<ActivityUpdate>  $query
      */
-    private function writeRow($file, array $cells): void
+    private function contains(Builder $query, string $words): void
     {
-        $safeCells = array_map(
-            fn (string $cell): string => preg_match('/^[=+\-@\t\r]/', $cell) === 1 ? "'".$cell : $cell,
-            $cells,
-        );
-
-        fputcsv($file, $safeCells, escape: '');
+        $query->where(fn (Builder $query) => $query
+            ->whereLike('remark', "%{$words}%")
+            ->orWhereRelation('activity', 'title', 'like', "%{$words}%")
+            ->orWhereRelation('user', 'name', 'like', "%{$words}%")
+            ->orWhereRelation('user', 'staff_id', 'like', "%{$words}%"));
     }
 }

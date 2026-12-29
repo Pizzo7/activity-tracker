@@ -36,7 +36,7 @@
                         <a href="{{ route('board') }}#activity-{{ $activity->id }}" class="group flex items-center gap-4 py-3.5">
                             <span class="min-w-0 flex-1">
                                 <span class="block font-medium text-zinc-900 group-hover:underline dark:text-white">{{ $activity->title }}</span>
-                                <span class="mt-0.5 block text-sm break-words text-zinc-600 dark:text-zinc-300">
+                                <span class="mt-0.5 block text-sm wrap-break-word text-zinc-600 dark:text-zinc-300">
                                     @if ($today)
                                         {{ $today->user->name }}: {{ $today->remark }}
                                     @elseif ($earlier)

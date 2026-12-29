@@ -9,9 +9,10 @@ A web app for an applications support team. The team shares one daily list of ac
 | Input daily activities | An admin adds an activity once, and it appears on the board every day. |
 | Update an activity to done or pending, with a remark | Every person can save an update. A pending update must have a remark, so the next person knows why. |
 | Capture who made the update and when | The person comes from the login, never from the form. The time is saved with each update. |
-| Daily view of all updates, for handover | The daily board shows each activity's status, then every update of the day with the person's name, job title, staff ID and phone. |
-| Report on histories over a custom period | The report filters by any two dates, activity, person and status, and downloads as a CSV file. It also lists the days when nobody updated an activity. |
+| Daily view of all updates, for handover | The daily board shows each activity's status, with a filter and a search, then every update of the day with the person's name, job title, staff ID and phone. |
+| Report on histories over a custom period | The report filters by any two dates and by status, searches by activity, remark, name or staff ID, and downloads as a CSV file. It also lists the days when nobody updated an activity. |
 | A quick overview (extra) | The dashboard shows today's numbers, what needs attention and how the last 7 days went. |
+| News from colleagues (extra) | The bell and the notifications page say when work is left pending, finished or added. |
 | Authentication | People log in with email and password. There is no public registration; an admin creates the accounts. |
 
 ## Who can do what
@@ -20,7 +21,7 @@ A web app for an applications support team. The team shares one daily list of ac
 |---|---|---|
 | Use the daily board and the reports | Yes | Yes |
 | Add, edit and switch off activities | No | Yes |
-| Add, edit and switch off staff accounts | No | Yes |
+| Add, edit and switch off staff accounts, and keep the list of job titles | No | Yes |
 
 The server checks these permissions on every request. Hiding a button is not the protection.
 
@@ -135,14 +136,13 @@ The status of an activity on a day is not stored anywhere. It is worked out from
 
 ## Design decisions
 
-- **Updates are only ever added.** The app never changes or deletes one. If Ama marks an activity pending and Kofi later marks it done, both stay. This gives accountability, honest reports and a clear handover.
+- **Updates are only ever added.** The app never changes or deletes one. If Ama marks an activity pending and Kofi later marks it done, both stay. A mistake is corrected with a new update. This gives accountability, honest reports and a clear handover.
 - **Activities are shared, not assigned.** Work passes between shifts, so it must not wait for one person to come back.
 - **Pending work never disappears.** It is carried to the next day, however old it is. If an admin switches off an activity that is still pending, it stays on the board, marked "Switched off", until someone finishes it.
 - **Only you know your password.** A new person gets a temporary password by email. It works for 3 days, and they must choose their own before they can open any page. So an update really comes from the person whose name is on it.
 - **A staff ID is fixed after the first update.** It stands next to every update in the history, so changing it later would confuse old reports. Until then, an admin can correct a mistake.
-- **An update can never be deleted or changed.** A mistake is corrected with a new update, so the history shows what really happened. Notifications can be deleted, because they only point to an update.
-- **Not every update sends a notification.** Colleagues hear only when work is left pending, when pending work is finished, and when an activity is added.
-- **Nothing with history is deleted.** Activities and staff are switched off instead, so old reports stay complete.
+- **Not every update sends a notification.** Colleagues hear only when work is left pending, when pending work is finished, and when an activity is added. Notifications can be deleted, because they are only messages; the update itself stays.
+- **Nothing with history is deleted.** Activities and staff are switched off instead, so old reports stay complete. An activity that was added by mistake and never updated can be deleted.
 - **Only admins change names.** The name shows who did the work, so staff can change only their own phone number.
 - **The app warns before a mistake.** A page left open overnight moves to the new day before it saves. If a colleague updated the same activity while the form was open, the app says so first.
 - **Admin changes are recorded.** The Activities and Staff pages show who changed what, but never a password.
@@ -155,6 +155,7 @@ The status of an activity on a day is not stored anywhere. It is worked out from
 - If an activity is switched off and on again, the days in between show it as if it was on the list.
 - If an activity is renamed, old reports show the new name.
 - A person's job title and phone are shown as they are today, not as they were when the update was made.
+- If someone with two-factor authentication loses both their phone and their recovery codes, an admin cannot switch it off for them in the app.
 - All times use one time zone, UTC, which is the same as Ghana time.
 
 ## Author

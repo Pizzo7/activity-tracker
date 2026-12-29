@@ -52,16 +52,16 @@ test('a custom period includes both the first and the last day', function () {
         ->assertDontSee('No errors found');
 });
 
-test('results can be narrowed by person, activity and status', function () {
+test('results can be narrowed by search and status', function () {
     $report = Livewire::actingAs($this->ama)
         ->test(ActivityReport::class)
         ->set('from', '2026-12-01');
 
-    $report->set('person', (string) $this->kofi->id)
+    $report->set('search', 'Kofi')
         ->assertSee('No errors found')
         ->assertDontSee('First of the month');
 
-    $report->set('person', '')->set('activity', (string) $this->sms->id)
+    $report->set('search', 'SMS count')
         ->assertSee('First of the month')
         ->assertDontSee('No errors found');
 
@@ -126,7 +126,7 @@ test('the report lists the days when nobody updated an activity', function () {
     $report->assertSee(['Days without an update', '2 days']);
 
     // Asking about one person or one status is about their updates, so the list is not shown.
-    $report->set('person', (string) $this->ama->id)->assertDontSee('Days without an update');
+    $report->set('status', 'done')->assertDontSee('Days without an update');
 });
 
 test('results can be searched by remark, activity, name and staff ID', function (string $words, string $found, string $hidden) {

@@ -21,7 +21,7 @@
     <livewire:notification-bell />
 
     <flux:dropdown position="bottom" align="end">
-        <button type="button" class="top-bar-button p-1" aria-label="Your profile menu" data-test="profile-menu-button">
+        <button type="button" class="top-bar-button p-1" aria-label="{{ $user->initials() }}, your profile menu" data-test="profile-menu-button">
             <span class="top-bar-initials">{{ $user->initials() }}</span>
         </button>
 

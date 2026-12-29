@@ -4,13 +4,14 @@ namespace App\Livewire;
 
 use App\Actions\TellTheTeam;
 use App\Concerns\ChecksDates;
+use App\Concerns\ShowsSuccess;
 use App\Enums\ActivityStatus;
 use App\Models\Activity;
 use App\Models\ActivityUpdate;
 use Carbon\CarbonImmutable;
-use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -27,10 +28,18 @@ use Livewire\Component;
 class DailyBoard extends Component
 {
     use ChecksDates;
+    use ShowsSuccess;
 
     // The day the list shows, like "2026-12-29". It is also in the page address, so a day can be shared as a link.
     #[Url]
     public string $date = '';
+
+    // Which activities to list: "" (all), "pending" or "done", and the words in the search box.
+    #[Url]
+    public string $show = '';
+
+    #[Url]
+    public string $search = '';
 
     // Is the update window open, and for which activity?
     public bool $showForm = false;
@@ -101,6 +110,37 @@ class DailyBoard extends Component
     }
 
     /**
+     * The activities that match the filter and the search. Pending ones come first, because they still need someone.
+     *
+     * @return Collection<int, Activity>
+     */
+    #[Computed]
+    public function listed(): Collection
+    {
+        $words = trim($this->search);
+
+        [$done, $pending] = $this->activities()
+            ->filter(fn (Activity $activity): bool => $words === ''
+                || Str::contains($activity->title, $words, ignoreCase: true)
+                || Str::contains((string) $activity->description, $words, ignoreCase: true))
+            ->partition(fn (Activity $activity): bool => $activity->endedDone());
+
+        return match ($this->show) {
+            'pending' => $pending,
+            'done' => $done,
+            default => $pending->concat($done),
+        };
+    }
+
+    /**
+     * Show every activity of the day again.
+     */
+    public function clearFilters(): void
+    {
+        $this->reset('show', 'search');
+    }
+
+    /**
      * The last update of each activity before this day.
      * The board uses it to show work that was left pending.
      *
@@ -132,7 +172,7 @@ class DailyBoard extends Component
     }
 
     /**
-     * Runs every 30 seconds, so everyone sees new updates. The bell is told to count again too.
+     * Runs every 30 seconds, so everyone sees new updates.
      */
     public function refreshBoard(): void
     {
@@ -171,6 +211,17 @@ class DailyBoard extends Component
             return;
         }
 
+        $this->checkForm();
+        $update = $this->addUpdate($activity);
+        $this->showForm = false;
+        $this->showSuccess('Update saved', "{$activity->title} is now marked {$update->status->value}.");
+    }
+
+    /**
+     * Stop with a message when the form is not filled in correctly.
+     */
+    private function checkForm(): void
+    {
         $this->remark = trim($this->remark);
 
         $this->validate([
@@ -180,20 +231,27 @@ class DailyBoard extends Component
         ], [
             'remark.required' => 'Say why it is still pending, so the next person can continue.',
         ]);
+    }
 
-        $update = ActivityUpdate::create([
-            'activity_id' => $activity->id,
-            'user_id' => Auth::id(), // taken from the login, never from the form
-            'work_date' => $this->date,
-            'status' => $this->status,
-            'remark' => $this->remark ?: null,
-        ]);
+    /**
+     * Add the update and tell the team. Both or nothing: if the team cannot be told, the update
+     * is not saved either, and the person can try again.
+     */
+    private function addUpdate(Activity $activity): ActivityUpdate
+    {
+        return DB::transaction(function () use ($activity): ActivityUpdate {
+            $update = ActivityUpdate::create([
+                'activity_id' => $activity->id,
+                'user_id' => Auth::id(), // taken from the login, never from the form
+                'work_date' => $this->date,
+                'status' => $this->status,
+                'remark' => $this->remark ?: null,
+            ]);
 
-        app(TellTheTeam::class)->aboutUpdate($update);
+            app(TellTheTeam::class)->aboutUpdate($update);
 
-        $this->showForm = false;
-
-        Flux::toast(variant: 'success', heading: 'Update saved', text: "{$activity->title} is now marked ".Str::lower(ActivityStatus::from($this->status)->label()).'.');
+            return $update;
+        });
     }
 
     /**
@@ -216,11 +274,13 @@ class DailyBoard extends Component
         }
 
         $this->date = $today;
-        unset($this->day, $this->isOpen, $this->activities, $this->previousUpdates, $this->updates);
+        unset($this->day, $this->isOpen, $this->activities, $this->listed, $this->previousUpdates, $this->updates);
 
         if ($this->showForm) {
             $this->lastSeenUpdateId = $this->lastUpdateOf($this->activityId)?->id;
-            $this->addError('notice', "A new day has started. This will be saved for {$this->day()->format('l j F')}. Press Save again if that is right.");
+
+            $newDay = $this->day()->format('l j F');
+            $this->addError('notice', "A new day has started. This will be saved for {$newDay}. Press Save again if that is right.");
         }
 
         return true;
@@ -238,7 +298,9 @@ class DailyBoard extends Component
         }
 
         $this->lastSeenUpdateId = $last->id;
-        $this->addError('notice', "{$last->user->name} marked this ".strtolower($last->status->label())." at {$last->created_at?->format('H:i')}. Press Save again if your update is still right.");
+
+        $time = $last->created_at?->format('H:i');
+        $this->addError('notice', "{$last->user->name} marked this {$last->status->value} at {$time}. Press Save again if your update is still right.");
 
         return true;
     }

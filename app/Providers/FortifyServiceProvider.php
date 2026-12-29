@@ -21,6 +21,9 @@ use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
 use Laravel\Fortify\Fortify;
 use Livewire\Livewire;
 
+/**
+ * Connects Fortify, which does the login, to our own pages and answers.
+ */
 class FortifyServiceProvider extends ServiceProvider
 {
     /**

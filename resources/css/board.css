@@ -1,0 +1,40 @@
+/*
+ * The daily board and the activities page. One activity on each row; on a phone the parts sit under each other.
+ */
+.board-row,
+.activity-row {
+    display: grid;
+    align-items: start;
+    gap: 0.625rem 1.5rem;
+}
+
+@media (min-width: 64rem) {
+    .board-row {
+        grid-template-columns: minmax(0, 1.1fr) 5rem minmax(0, 1fr) 7.5rem;
+    }
+
+    .activity-row {
+        grid-template-columns: minmax(0, 1fr) 8rem 8rem 6.5rem;
+    }
+}
+
+/* The filters above the activities: two by two on a small screen, and one row on a computer. */
+.activity-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+
+.activity-filters > :first-child {
+    grid-column: 1 / -1;
+}
+
+@media (min-width: 64rem) {
+    .activity-filters {
+        grid-template-columns: minmax(0, 1.8fr) repeat(3, minmax(0, 1fr));
+    }
+
+    .activity-filters > :first-child {
+        grid-column: auto;
+    }
+}

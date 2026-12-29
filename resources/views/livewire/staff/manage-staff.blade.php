@@ -38,9 +38,9 @@
             @endif
         </div>
 
-        <div class="fades-while-loading mt-2 divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+        <div class="fades-while-loading mt-2 divide-y divide-zinc-200 dark:divide-zinc-700">
             {{-- Column names, for wide screens only --}}
-            <div class="staff-row staff-row-names py-2.5 text-sm text-zinc-600 dark:text-zinc-300" aria-hidden="true">
+            <div class="list-head staff-row" aria-hidden="true">
                 <span>Person</span>
                 <span>Staff ID</span>
                 <span>Contact</span>
@@ -48,19 +48,16 @@
             </div>
 
             @forelse ($this->people as $person)
-                <article wire:key="person-{{ $person->id }}" class="staff-row py-3.5">
-                    <div class="flex min-w-0 items-center gap-3.5">
-                        <flux:avatar :name="$person->name" :initials="$person->initials()" />
-                        <div class="min-w-0">
-                            <h2 class="font-semibold break-words text-zinc-900 dark:text-white">{{ $person->name }}</h2>
-                            <p class="text-sm break-words text-zinc-600 dark:text-zinc-300">{{ $person->jobTitle?->name ?? 'No job title' }}</p>
-                        </div>
+                <article wire:key="person-{{ $person->id }}" class="list-row staff-row">
+                    <div class="min-w-0">
+                        <h2 class="font-semibold wrap-break-word text-zinc-900 dark:text-white">{{ $person->name }}</h2>
+                        <p class="text-sm wrap-break-word text-zinc-600 dark:text-zinc-300">{{ $person->jobTitle?->name ?? 'No job title' }}</p>
                     </div>
 
                     <p class="text-sm text-zinc-900 dark:text-white">{{ $person->staff_id }}</p>
 
                     <div class="min-w-0 text-sm text-zinc-600 dark:text-zinc-300">
-                        <p class="break-words">{{ $person->email }}</p>
+                        <p class="wrap-break-word">{{ $person->email }}</p>
                         <p>{{ $person->phone }}</p>
                     </div>
 
@@ -72,11 +69,9 @@
                     </div>
 
                     <div class="flex gap-1">
-                        <flux:button size="sm" wire:click="edit({{ $person->id }})" aria-label="Edit {{ $person->name }}">Edit</flux:button>
+                        <x-icon-button icon="pencil-square" name="Edit" :of="$person->name" wire:click="edit({{ $person->id }})" />
                         @unless ($person->is(auth()->user()))
-                            <flux:button size="sm" variant="ghost" wire:click="toggleActive({{ $person->id }})" aria-label="{{ $person->is_active ? 'Switch off' : 'Switch on' }} {{ $person->name }}">
-                                {{ $person->is_active ? 'Switch off' : 'Switch on' }}
-                            </flux:button>
+                            <x-icon-button icon="power" :name="$person->is_active ? 'Switch off' : 'Switch on'" :of="$person->name" wire:click="toggleActive({{ $person->id }})" />
                         @endunless
                     </div>
                 </article>

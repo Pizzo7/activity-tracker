@@ -19,7 +19,8 @@ class EnsureAccountIsActive
 
         $problem = match (true) {
             $user?->is_active === false => 'This account is switched off. Ask an admin for help.',
-            $user?->temporary_password_until?->isPast() === true => 'This temporary password is too old. Click "Forgot Password?" or ask an admin for a new one.',
+            $user?->temporary_password_until?->isPast() === true => 'This temporary password is too old. '
+                .'Click "Forgot Password?" or ask an admin for a new one.',
             default => null,
         };
 
