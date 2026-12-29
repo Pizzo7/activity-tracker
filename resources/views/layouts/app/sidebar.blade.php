@@ -4,10 +4,10 @@
         @include('partials.head')
     </head>
     <body class="min-h-screen bg-zinc-50 dark:bg-zinc-900">
-        {{-- The sidebar is always dark green, so its contents always use the "dark" colours. --}}
-        <flux:sidebar sticky collapsible="mobile" class="dark bg-forest">
+        {{-- The menu is always green, so its contents always use the "dark" colours. Its style is in resources/css/sidebar.css. --}}
+        <flux:sidebar sticky collapsible="mobile" class="dark sidebar lg:w-sidebar">
             <flux:sidebar.header>
-                <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
+                <x-app-logo href="{{ route('dashboard') }}" wire:navigate />
                 <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
 
@@ -20,7 +20,10 @@
                     Reports
                 </flux:sidebar.item>
 
+                {{-- Only admins see these. The pages themselves check the permission again. --}}
                 @can('manage-activities')
+                    <p class="sidebar-label">Manage</p>
+
                     <flux:sidebar.item icon="queue-list" :href="route('activities.index')" :current="request()->routeIs('activities.*')" wire:navigate>
                         Activities
                     </flux:sidebar.item>
@@ -35,7 +38,7 @@
 
             <flux:spacer />
 
-            <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
+            <x-desktop-user-menu />
         </flux:sidebar>
 
         <!-- Mobile User Menu -->

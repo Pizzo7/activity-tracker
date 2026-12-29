@@ -1,5 +1,15 @@
 /*
- * The full-page loader, for slow requests such as signing in.
+ * Without this, the browser shows an empty white page between two pages.
+ * With it, the old page stays until the new one is ready, then they fade into each other.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+}
+
+/*
+ * The loader for slow requests, such as signing in or opening a page.
  */
 .page-loader {
     position: fixed;
@@ -24,6 +34,26 @@
     color: var(--color-zinc-800);
     font-size: 1.125rem;
     font-weight: 600;
+}
+
+/* The menu stays visible while a page opens. */
+@media (min-width: 64rem) {
+    .page-loader {
+        left: var(--spacing-sidebar);
+    }
+}
+
+/* On the sign-in pages, the loader fills only the card. */
+.login-card {
+    position: relative;
+}
+
+.login-card .page-loader {
+    position: absolute;
+    left: 0;
+    border-radius: inherit;
+    background: #ffffff;
+    backdrop-filter: none;
 }
 
 .dark .page-loader {

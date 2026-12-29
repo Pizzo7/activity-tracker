@@ -20,6 +20,9 @@
             <x-app-logo-icon class="login-logo" />
 
             {{ $slot }}
+
+            {{-- Inside the card, so the photo stays visible while signing in --}}
+            <x-page-loader />
         </main>
 
         @persist('toast')
@@ -27,8 +30,6 @@
                 <flux:toast />
             </flux:toast.group>
         @endpersist
-
-        <x-page-loader />
 
         @fluxScripts
     </body>
