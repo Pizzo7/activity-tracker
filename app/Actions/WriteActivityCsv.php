@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class WriteActivityCsv
 {
-    private const COLUMNS = ['Day', 'Updated at', 'Activity', 'Status', 'Remark', 'Name', 'Staff ID', 'Job title', 'Phone'];
+    private const COLUMNS = ['Day', 'Updated at', 'Activity', 'Category', 'Status', 'Remark', 'Name', 'Staff ID', 'Job title', 'Phone'];
 
     // These three bytes tell Excel the file is UTF-8, so names with accents look right.
     private const UTF8_MARK = "\xEF\xBB\xBF";
@@ -31,7 +31,7 @@ class WriteActivityCsv
         fwrite($file, self::UTF8_MARK);
         $this->writeRow($file, self::COLUMNS);
 
-        $updates->with(['activity', 'user.jobTitle'])->orderBy('work_date')->orderBy('id');
+        $updates->with(['activity.jobTitle', 'user.jobTitle'])->orderBy('work_date')->orderBy('id');
 
         // lazy() reads a few hundred rows at a time, so a big report does not fill the memory.
         foreach ($updates->lazy(500) as $update) {
@@ -39,6 +39,7 @@ class WriteActivityCsv
                 $update->work_date->toDateString(),
                 $update->created_at?->format('Y-m-d H:i') ?? '',
                 $update->activity->title,
+                $update->activity->jobTitle->name ?? 'Everyone',
                 $update->status->label(),
                 $update->remark ?? '',
                 $update->user->name,

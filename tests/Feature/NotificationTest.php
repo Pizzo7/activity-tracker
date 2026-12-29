@@ -37,7 +37,7 @@ test('colleagues hear when work is left pending and when it is finished, but not
 
 test('the team hears about a new activity', function () {
     Livewire::actingAs(User::factory()->admin()->create(['name' => 'Kwame Boateng']))->test(ManageActivities::class)
-        ->call('create')->set('title', 'Check certificates')->call('save');
+        ->call('create')->set('doneBy', 'everyone')->set('title', 'Check certificates')->call('save');
 
     expect($this->ama->notifications->sole()->data)->title->toBe('Check certificates')->heading->toBe('Kwame Boateng added this activity');
 });

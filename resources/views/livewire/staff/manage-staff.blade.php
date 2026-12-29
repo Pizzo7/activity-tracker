@@ -1,8 +1,5 @@
 <section class="mx-auto w-full max-w-6xl">
     <x-page-header title="Staff" description="The people who can log in and update activities.">
-        <flux:modal.trigger name="job-titles">
-            <flux:button icon="briefcase">Job titles</flux:button>
-        </flux:modal.trigger>
         <flux:button variant="primary" icon="plus" wire:click="create">Add person</flux:button>
     </x-page-header>
 
@@ -107,7 +104,7 @@
                     <flux:input wire:model="staffId" label="Staff ID" placeholder="For example, AS-0004" required />
                 @endif
                 <flux:input wire:model="phone" label="Phone" placeholder="For example, 024 123 4567" type="tel" required />
-                <flux:select wire:model="jobTitleId" label="Job title" required>
+                <flux:select wire:model="jobTitleId" label="Job title" description:trailing="Decides which activities they see." required>
                     <flux:select.option value="">Choose a job title</flux:select.option>
                     @foreach ($this->jobTitles as $option)
                         <flux:select.option value="{{ $option->id }}">{{ $option->name }}</flux:select.option>
@@ -158,9 +155,5 @@
                 <flux:button variant="primary" wire:click="closeTemporaryPassword">Done</flux:button>
             </div>
         </div>
-    </flux:modal>
-
-    <flux:modal name="job-titles" class="w-full max-w-lg">
-        <livewire:staff.manage-job-titles />
     </flux:modal>
 </section>

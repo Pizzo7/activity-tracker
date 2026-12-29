@@ -5,19 +5,34 @@ namespace App\Livewire\Staff;
 use App\Concerns\RecordsAdminChanges;
 use App\Concerns\ShowsSuccess;
 use App\Models\JobTitle;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 /**
- * The window on the Staff page where an admin keeps the list of job titles.
+ * The page where an admin keeps the list of job titles.
  */
+#[Title('Job titles')]
 class ManageJobTitles extends Component
 {
     use RecordsAdminChanges;
     use ShowsSuccess;
+    use WithPagination;
+
+    private const ROWS_PER_PAGE = 10;
+
+    // The words in the search box. They are kept in the page address.
+    #[Url]
+    public string $search = '';
+
+    // Is the add/rename window open?
+    public bool $showForm = false;
 
     // The title being renamed. Empty (null) means we are adding a new one.
     #[Locked]
@@ -34,27 +49,48 @@ class ManageJobTitles extends Component
     }
 
     /**
-     * All the titles, A to Z, with how many people have each one.
-     *
-     * @return Collection<int, JobTitle>
+     * Runs when someone types in the search box: go back to the first page.
      */
-    #[Computed]
-    public function jobTitles(): Collection
+    public function updatedSearch(): void
     {
-        return JobTitle::withCount('users')->orderBy('name')->get();
+        $this->resetPage();
     }
 
+    /**
+     * One page of the titles that match the search, A to Z, with how many people and activities each one has.
+     *
+     * @return LengthAwarePaginator<int, JobTitle>
+     */
+    #[Computed]
+    public function jobTitles(): LengthAwarePaginator
+    {
+        return JobTitle::query()
+            ->withCount(['users', 'activities'])
+            // when() adds a rule only if someone searched.
+            ->when(trim($this->search), fn (Builder $query, string $words) => $query->whereLike('name', "%{$words}%"))
+            ->orderBy('name')
+            ->paginate(self::ROWS_PER_PAGE);
+    }
+
+    /**
+     * Open an empty form to add a title.
+     */
+    public function create(): void
+    {
+        $this->reset('jobTitleId', 'name');
+        $this->resetValidation();
+        $this->showForm = true;
+    }
+
+    /**
+     * Open the form with the name of an existing title.
+     */
     public function edit(int $id): void
     {
         $this->jobTitleId = $id;
         $this->name = JobTitle::findOrFail($id)->name;
         $this->resetValidation();
-    }
-
-    public function cancel(): void
-    {
-        $this->reset('jobTitleId', 'name');
-        $this->resetValidation();
+        $this->showForm = true;
     }
 
     /**
@@ -77,27 +113,27 @@ class ManageJobTitles extends Component
             $this->tell(
                 "Added the job title \"{$this->name}\"",
                 'Job title added',
-                "You can now choose \"{$this->name}\" for a person.",
+                "You can now choose \"{$this->name}\" for people and activities.",
             );
         } elseif ($jobTitle->wasChanged()) {
             $this->tell(
                 "Renamed the job title \"{$oldName}\" to \"{$this->name}\"",
                 'Job title renamed',
-                "Everyone who had \"{$oldName}\" now has \"{$this->name}\".",
+                "The people and activities of \"{$oldName}\" now have \"{$this->name}\".",
             );
         }
 
-        $this->cancel();
+        $this->showForm = false;
     }
 
     /**
-     * Remove a title that nobody has.
+     * Remove a title that no person and no activity has.
      */
     public function delete(int $id): void
     {
-        $jobTitle = JobTitle::withCount('users')->findOrFail($id);
+        $jobTitle = JobTitle::withCount(['users', 'activities'])->findOrFail($id);
 
-        abort_if($jobTitle->users_count > 0, 403, 'People still have this job title.');
+        abort_if($jobTitle->users_count + $jobTitle->activities_count > 0, 403, 'This job title is still in use.');
 
         $jobTitle->delete();
         $this->tell(
@@ -105,21 +141,20 @@ class ManageJobTitles extends Component
             'Job title removed',
             "\"{$jobTitle->name}\" is no longer in the list.",
         );
-        $this->cancel();
+        $this->resetPage(); // this could have been the last one on its page
     }
 
     protected function area(): string
     {
-        return 'staff';
+        return 'job titles';
     }
 
     /**
-     * Write the change down, show a message, and let the Staff page behind this window refresh.
+     * Write the change down and show a message.
      */
     private function tell(string $change, string $heading, string $text): void
     {
         $this->recordChange($change);
-        $this->dispatch('job-titles-changed');
         $this->showSuccess($heading, $text);
     }
 }

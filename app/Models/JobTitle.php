@@ -25,4 +25,14 @@ class JobTitle extends Model
     {
         return $this->hasMany(User::class);
     }
+
+    /**
+     * The daily work of the people with this title.
+     *
+     * @return HasMany<Activity, $this>
+     */
+    public function activities(): HasMany
+    {
+        return $this->hasMany(Activity::class);
+    }
 }

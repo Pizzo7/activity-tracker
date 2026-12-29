@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One change that an admin made to an activity or a staff account.
+ * One change that an admin made to an activity, a person or a job title.
  *
  * @property int $id
  * @property int $user_id
@@ -19,6 +19,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['user_id', 'area', 'description'])]
 class AdminChange extends Model
 {
+    // What a change can be about, with the words people see.
+    public const AREAS = ['activities' => 'Activities', 'staff' => 'Staff', 'job titles' => 'Job titles'];
+
     // These rows are never edited, so there is no "updated at".
     public const UPDATED_AT = null;
 

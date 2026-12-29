@@ -23,11 +23,16 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonInterface|null $switched_off_at
  * @property CarbonInterface|null $created_at
  * @property int|null $created_by
+ * @property int|null $job_title_id
+ * @property-read JobTitle|null $jobTitle
  */
 // Only these columns may be filled in from a form. Anything else is ignored (a safety rule).
-#[Fillable(['title', 'description', 'is_active', 'switched_off_at', 'created_by'])]
+#[Fillable(['title', 'description', 'job_title_id', 'is_active', 'switched_off_at', 'created_by'])]
 class Activity extends Model
 {
+    // The choice for work that does not belong to one job title. The database keeps it as null.
+    public const EVERYONE = 'everyone';
+
     /**
      * Turn raw database values into proper PHP types.
      * The database stores is_active as 0 or 1; we want true or false.
@@ -48,6 +53,16 @@ class Activity extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * The people who do this work. Empty (null) means everyone does it.
+     *
+     * @return BelongsTo<JobTitle, $this>
+     */
+    public function jobTitle(): BelongsTo
+    {
+        return $this->belongsTo(JobTitle::class);
     }
 
     /**
@@ -89,6 +104,36 @@ class Activity extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * Only the activities that this person may see: those of their own job title, and those for everyone.
+     * An admin sees them all. Every page uses this one rule.
+     *
+     * @param  Builder<Activity>  $query
+     * @return Builder<Activity>
+     */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        if ($user->isAdmin()) {
+            return $query;
+        }
+
+        return $query->where(fn (Builder $query) => $query
+            ->whereNull('job_title_id')
+            ->orWhere('job_title_id', $user->job_title_id));
+    }
+
+    /**
+     * Only the activities of one job title: its number, or "everyone" for the work that everyone does.
+     * The filters on the Activities page and in the reports use it.
+     *
+     * @param  Builder<Activity>  $query
+     * @return Builder<Activity>
+     */
+    public function scopeOfJobTitle(Builder $query, string $choice): Builder
+    {
+        return $query->where('job_title_id', $choice === self::EVERYONE ? null : (int) $choice);
     }
 
     /**

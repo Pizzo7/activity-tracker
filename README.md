@@ -12,11 +12,13 @@ The [technical documentation](docs/technical-documentation.md) explains the prob
 
 | Requirement | How the app meets it |
 |---|---|
-| Input daily activities | An admin adds an activity once, and it appears on the board every day. |
+| Input daily activities | An admin adds an activity once and chooses the job title that does the work. It then appears on the board every day. |
 | Update an activity to done or pending, with a remark | Every person can save an update. A pending update must have a remark, so the next person knows why. |
 | Capture who made the update and when | The person comes from the login, never from the form. The time is saved with each update. |
 | Daily view of all updates, for handover | The daily board shows each activity's status, with a filter and a search, then every update of the day with the person's name, job title, staff ID and phone. |
-| Report on histories over a custom period | The report filters by any two dates and by status, searches by activity, remark, name or staff ID, and downloads as a CSV file. It also lists the days when nobody updated an activity. |
+| Report on histories over a custom period | The report filters by any two dates, by job title and by status, searches by activity, remark, name or staff ID, and downloads as a CSV file. It also lists the days when nobody updated an activity. |
+| The whole story of an activity (extra) | A click on a row opens a details page with the instructions, the totals and the complete history. |
+| Only your own work (extra) | People see the activities of their job title and those for everyone. An admin sees everything and can filter by job title. |
 | A quick overview (extra) | The dashboard shows today's numbers, what needs attention and how the last 7 days went. |
 | News from colleagues (extra) | The bell and the notifications page say when work is left pending, finished or added. |
 | Authentication | People log in with email and password. There is no public registration; an admin creates the accounts. |
@@ -25,9 +27,10 @@ The [technical documentation](docs/technical-documentation.md) explains the prob
 
 | | Support staff | Admin |
 |---|---|---|
-| Use the daily board and the reports | Yes | Yes |
+| Use the daily board and the reports | For their own job title | For all job titles |
 | Add, edit and switch off activities | No | Yes |
 | Add, edit and switch off staff accounts, and keep the list of job titles | No | Yes |
+| See what admins changed (the change log) | No | Yes |
 
 The server checks these permissions on every request. Hiding a button is not the protection.
 
@@ -90,13 +93,14 @@ MAIL_FROM_ADDRESS=your-email@example.com
 
 ### Demo accounts
 
-| Email | Type |
-|---|---|
-| admin@example.com | Admin |
-| ama@example.com | Support staff |
-| kofi@example.com | Support staff |
+| Email | Type | Job title |
+|---|---|---|
+| admin@example.com | Admin | Support Team Lead |
+| ama@example.com | Support staff | Applications Support Analyst |
+| kofi@example.com | Support staff | Applications Support Analyst |
+| esi@example.com | Support staff | Systems Administrator |
 
-On your own computer, the password for all three is `Password#2026`. It works only when `APP_ENV` is `local` or `testing`, because everyone can read it here.
+On your own computer, the password for all four is `Password#2026`. It works only when `APP_ENV` is `local` or `testing`, because everyone can read it here.
 
 Adding the demo data is safe to repeat: it only fills an empty database, and never changes one that is already in use.
 

@@ -1,8 +1,8 @@
 /*
- * The reports page.
+ * The reports page and the change log.
  */
 
-/* Search and filters: under each other on a phone, two by two on a tablet, and one row on a computer. */
+/* Search and filters: under each other on a phone, two in a row on a tablet, and one row on a computer. */
 .report-filters {
     display: grid;
     gap: 0.75rem;
@@ -20,7 +20,7 @@
 
 @media (min-width: 72rem) {
     .report-filters {
-        grid-template-columns: minmax(0, 1fr) 8.25rem 9.75rem 9.75rem 8.25rem;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) 9.75rem 9.75rem 8.25rem;
     }
 
     .report-filters > :first-child {
@@ -65,5 +65,34 @@
 @media (min-width: 48rem) {
     .report-row {
         grid-template: 'time text status person' / 5.5rem minmax(0, 1fr) 5rem 10rem;
+    }
+}
+
+/* The change log: its filters, and one line for each change. */
+.log-filters {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.log-row {
+    display: grid;
+    align-items: start;
+    gap: 0.25rem 1.5rem;
+    padding: 0.875rem 0;
+    color: var(--color-zinc-600);
+    font-size: 0.875rem;
+}
+
+.dark .log-row {
+    color: var(--color-zinc-300);
+}
+
+@media (min-width: 48rem) {
+    .log-filters {
+        grid-template-columns: minmax(0, 1fr) 11rem 9.75rem 9.75rem;
+    }
+
+    .log-row {
+        grid-template-columns: 4rem minmax(0, 1fr) 7rem 10rem;
     }
 }

@@ -16,7 +16,6 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
-use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -144,12 +143,6 @@ class ManageStaff extends Component
     {
         return JobTitle::orderBy('name')->get();
     }
-
-    /**
-     * Runs when the job titles change in their window. Nothing to do here: the page draws itself again.
-     */
-    #[On('job-titles-changed')]
-    public function refreshJobTitles(): void {}
 
     /**
      * Show everyone again.

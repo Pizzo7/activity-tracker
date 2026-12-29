@@ -461,3 +461,27 @@ select:focus[data-flux-control] {
         animation: none;
     }
 }
+
+/*
+ * A row that opens a details page. The link in the title is stretched over the whole row,
+ * so a click anywhere opens it. Buttons in the row lie above the link and keep their own click.
+ */
+.opens-details {
+    position: relative;
+}
+
+.row-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.opens-details:hover .row-link {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.above-row-link {
+    position: relative;
+    z-index: 1;
+}

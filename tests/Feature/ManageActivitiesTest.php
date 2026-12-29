@@ -24,7 +24,7 @@ test('an admin can add an activity', function () {
     Livewire::actingAs($admin)
         ->test(ManageActivities::class)
         ->call('create')
-        ->set('title', 'Check SMS gateway')
+        ->set('doneBy', 'everyone')->set('title', 'Check SMS gateway')
         ->call('save')
         ->assertHasNoErrors()
         ->assertSet('showForm', false)
@@ -82,7 +82,7 @@ test('the page shows who changed what', function () {
     $admin = User::factory()->admin()->create(['name' => 'Kwame Boateng']);
     $page = Livewire::actingAs($admin)->test(ManageActivities::class);
 
-    $page->call('create')->set('title', 'Review logs')->call('save');
+    $page->call('create')->set('doneBy', 'everyone')->set('title', 'Review logs')->call('save');
     $id = Activity::sole()->id;
     $page->call('edit', $id)->set('title', 'Review all logs')->set('description', 'Every hour.')->call('save');
     $page->call('edit', $id)->call('save'); // nothing changed, so nothing to record
@@ -110,7 +110,7 @@ test('an activity can be deleted only while it has no updates', function () {
     $admin = User::factory()->admin()->create();
     $colleague = User::factory()->create();
 
-    $page = Livewire::actingAs($admin)->test(ManageActivities::class)->call('create')->set('title', 'Added by mistake')->call('save');
+    $page = Livewire::actingAs($admin)->test(ManageActivities::class)->call('create')->set('doneBy', 'everyone')->set('title', 'Added by mistake')->call('save');
     expect($colleague->notifications()->count())->toBe(1);
 
     $page->call('delete', Activity::sole()->id)->assertSee('No activities yet');
@@ -147,4 +147,25 @@ test('the newest activities come first, and they can be filtered by when they we
 
     $page->call('clearFilters')->set('sort', 'title');
     expect($titles())->toBe(['Check backup', 'Count SMS', 'Review logs', 'Old report']);
+});
+
+test('the activities are shown ten on a page, and a filter goes back to the first page', function () {
+    foreach (range(1, 11) as $number) {
+        Activity::forceCreate(['title' => "Activity {$number}", 'is_active' => true, 'created_at' => now()->subDays($number)]);
+    }
+
+    $page = Livewire::actingAs(User::factory()->admin()->create())->test(ManageActivities::class);
+    $titles = fn (): array => $page->instance()->activities()->pluck('title')->all();
+
+    expect($titles())->toHaveCount(10)->not->toContain('Activity 11');
+
+    $page->call('setPage', 2);
+    expect($titles())->toBe(['Activity 11']);
+
+    $page->set('search', 'Activity 5');
+    expect($titles())->toBe(['Activity 5']);
+
+    // Deleting the only activity of the second page goes back to the first.
+    $page->call('clearFilters')->call('setPage', 2)->call('delete', Activity::firstWhere('title', 'Activity 11')->id);
+    expect($titles())->toHaveCount(10);
 });

@@ -70,15 +70,14 @@ test('results can be narrowed by search and status', function () {
         ->assertDontSee('First of the month');
 });
 
-test('quick periods set the dates, and filters can be cleared', function () {
+test('clearing the filters keeps the dates', function () {
     Livewire::actingAs($this->ama)
         ->test(ActivityReport::class)
-        ->call('choosePeriod', 'This month')
-        ->assertSet('from', '2026-12-01')
-        ->assertSet('to', '2026-12-29')
+        ->set('from', '2026-12-01')
         ->set('status', 'pending')
         ->call('clearFilters')
         ->assertSet('status', '')
+        ->assertSet('from', '2026-12-01')
         ->assertSee(['First of the month', 'Waiting for export', 'No errors found']);
 });
 
@@ -114,14 +113,14 @@ test('the report lists the days when nobody updated an activity', function () {
     Activity::query()->delete();
     $backup = Activity::forceCreate(['title' => 'Check backup', 'is_active' => true, 'created_at' => '2026-12-26 08:00:00']);
     ActivityUpdate::create(['activity_id' => $backup->id, 'user_id' => $this->ama->id, 'work_date' => '2026-12-27', 'status' => 'done']);
-    Activity::forceCreate(['title' => 'Old job', 'is_active' => false, 'switched_off_at' => '2026-12-27 09:00:00', 'created_at' => '2026-12-26 08:00:00']);
+    $old = Activity::forceCreate(['title' => 'Old job', 'is_active' => false, 'switched_off_at' => '2026-12-27 09:00:00', 'created_at' => '2026-12-26 08:00:00']);
 
     $report = Livewire::actingAs($this->ama)->test(ActivityReport::class)->set('from', '2026-12-20')->set('to', '2026-12-29');
 
     // Not before it was added, not after it was switched off, and not today, because today is not over.
     expect($report->get('missed'))->toBe([
-        ['title' => 'Check backup', 'days' => ['2026-12-28', '2026-12-26']],
-        ['title' => 'Old job', 'days' => ['2026-12-26']],
+        ['id' => $backup->id, 'title' => 'Check backup', 'days' => ['2026-12-28', '2026-12-26']],
+        ['id' => $old->id, 'title' => 'Old job', 'days' => ['2026-12-26']],
     ]);
     $report->assertSee(['Days without an update', '2 days']);
 

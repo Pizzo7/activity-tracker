@@ -8,10 +8,13 @@ use App\Concerns\ShowsSuccess;
 use App\Enums\ActivityStatus;
 use App\Models\Activity;
 use App\Models\ActivityUpdate;
+use App\Models\JobTitle;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -42,6 +45,10 @@ class ActivityReport extends Component
     #[Url]
     public string $search = '';
 
+    // The category of the activity: the number of a job title, or "everyone".
+    #[Url]
+    public string $jobTitle = '';
+
     #[Url]
     public string $status = '';
 
@@ -51,7 +58,8 @@ class ActivityReport extends Component
     public function mount(): void
     {
         if ($this->from === '' && $this->to === '') {
-            $this->choosePeriod('Last 7 days');
+            $this->to = CarbonImmutable::today()->toDateString();
+            $this->from = CarbonImmutable::today()->subDays(6)->toDateString();
         }
     }
 
@@ -64,52 +72,27 @@ class ActivityReport extends Component
     }
 
     /**
-     * The quick periods, each with its first and last day.
+     * The job titles to choose from. Support staff have only their own, because they see no other work.
      *
-     * @return array<string, array{from: string, to: string}>
+     * @return EloquentCollection<int, JobTitle>
      */
     #[Computed]
-    public function periods(): array
+    public function jobTitles(): EloquentCollection
     {
-        $today = CarbonImmutable::today();
+        $user = Auth::user();
 
-        $firstDays = [
-            'Today' => $today,
-            'Last 7 days' => $today->subDays(6),
-            'Last 30 days' => $today->subDays(29),
-            'This month' => $today->startOfMonth(),
-        ];
-
-        return array_map(
-            fn (CarbonImmutable $firstDay): array => ['from' => $firstDay->toDateString(), 'to' => $today->toDateString()],
-            $firstDays,
-        );
+        return JobTitle::query()
+            ->when(! $user->isAdmin(), fn (Builder $query) => $query->whereKey($user->job_title_id))
+            ->orderBy('name')
+            ->get();
     }
 
     /**
-     * The quick period that has the dates on screen. Empty when the person chose other dates.
-     */
-    #[Computed]
-    public function period(): string
-    {
-        return (string) array_search(['from' => $this->from, 'to' => $this->to], $this->periods(), true);
-    }
-
-    /**
-     * Runs when a quick period is chosen.
-     */
-    public function choosePeriod(string $name): void
-    {
-        $this->fill($this->periods()[$name] ?? []);
-        $this->resetPage();
-    }
-
-    /**
-     * Empty the search and show every status again. The dates stay the same.
+     * Empty the search and show every job title and status again. The dates stay the same.
      */
     public function clearFilters(): void
     {
-        $this->reset('search', 'status');
+        $this->reset('search', 'jobTitle', 'status');
         $this->resetPage();
     }
 
@@ -166,7 +149,7 @@ class ActivityReport extends Component
      * Today is left out, because it is not over. A search looks only at the title here, because there is no remark
      * or person to search. A report about one status is about updates, so then this list is empty.
      *
-     * @return list<array{title: string, days: list<string>}>
+     * @return list<array{id: int, title: string, days: list<string>}>
      */
     #[Computed]
     public function missed(): array
@@ -184,6 +167,8 @@ class ActivityReport extends Component
             ->map(fn (Collection $updates): array => $updates->map(fn (ActivityUpdate $update): string => $update->work_date->toDateString())->all());
 
         $activities = Activity::query()
+            ->visibleTo(Auth::user())
+            ->when($this->jobTitle, fn (Builder $query, string $choice) => $query->ofJobTitle($choice))
             ->when(trim($this->search), fn (Builder $query, string $words) => $query->whereLike('title', "%{$words}%"))
             ->orderBy('title')
             ->get();
@@ -194,7 +179,7 @@ class ActivityReport extends Component
             $days = array_diff($activity->daysOnList($this->from, $lastDay), $updatedDays->get($activity->id, []));
 
             if ($days !== []) {
-                $missed[] = ['title' => $activity->title, 'days' => array_values($days)];
+                $missed[] = ['id' => $activity->id, 'title' => $activity->title, 'days' => array_values($days)];
             }
         }
 
@@ -230,9 +215,14 @@ class ActivityReport extends Component
     private function results(): Builder
     {
         return ActivityUpdate::query()
+            ->visibleTo(Auth::user())
             ->betweenDates($this->from, $this->to)
             // when() adds a rule only if that filter was chosen.
             ->when(trim($this->search), $this->contains(...))
+            ->when(
+                $this->jobTitle,
+                fn (Builder $query, string $choice) => $query->whereRelation('activity', fn (Builder $activity) => $activity->ofJobTitle($choice)),
+            )
             ->when(
                 ActivityStatus::tryFrom($this->status),
                 fn (Builder $query, ActivityStatus $status) => $query->where('status', $status),

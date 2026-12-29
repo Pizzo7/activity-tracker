@@ -1,11 +1,14 @@
 <?php
 
 use App\Livewire\Activities\ManageActivities;
+use App\Livewire\Activities\ShowActivity;
 use App\Livewire\Auth\ChoosePassword;
+use App\Livewire\ChangeLog;
 use App\Livewire\DailyBoard;
 use App\Livewire\Dashboard;
 use App\Livewire\Notifications;
 use App\Livewire\Reports\ActivityReport;
+use App\Livewire\Staff\ManageJobTitles;
 use App\Livewire\Staff\ManageStaff;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +30,9 @@ Route::middleware(['auth', 'verified', 'own-password'])->group(function () {
     // Search and download the history of updates.
     Route::livewire('reports', ActivityReport::class)->name('reports.index');
 
+    // One activity with its whole history. People can open only the activities they may see.
+    Route::livewire('activities/{activity}', ShowActivity::class)->whereNumber('activity')->name('activities.show');
+
     // What colleagues did. Everyone sees only their own notifications.
     Route::livewire('notifications', Notifications::class)->name('notifications.index');
 
@@ -38,6 +44,14 @@ Route::middleware(['auth', 'verified', 'own-password'])->group(function () {
     Route::livewire('staff', ManageStaff::class)
         ->middleware('can:manage-staff')
         ->name('staff.index');
+
+    Route::livewire('job-titles', ManageJobTitles::class)
+        ->middleware('can:manage-staff')
+        ->name('job-titles.index');
+
+    Route::livewire('change-log', ChangeLog::class)
+        ->middleware('can:see-change-log')
+        ->name('change-log');
 });
 
 require __DIR__.'/settings.php';

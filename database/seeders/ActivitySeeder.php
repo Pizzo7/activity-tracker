@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Activity;
+use App\Models\JobTitle;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,9 @@ class ActivitySeeder extends Seeder
 
     public const TICKETS = 'Review open support tickets';
 
+    // The work of the systems administrators. The support analysts do the rest, except the tickets.
+    public const SYSTEMS_WORK = [self::BACKUP, self::SERVERS, self::CERTIFICATES];
+
     // The demo history goes this many days back.
     public const DAYS_OF_HISTORY = 60;
 
@@ -59,6 +63,9 @@ class ActivitySeeder extends Seeder
     {
         $adminId = User::where('role', User::ROLE_ADMIN)->value('id');
 
+        $analyst = JobTitle::firstOrCreate(['name' => UserSeeder::ANALYST])->id;
+        $systems = JobTitle::firstOrCreate(['name' => UserSeeder::SYSTEMS])->id;
+
         $activities = [
             self::SMS_COUNT => 'Compare the number of SMS the platform reports for the day with the number counted in the logs. Note any difference.',
             self::ERROR_LOGS => 'Read the application error logs for the last 24 hours and note anything that needs action.',
@@ -79,6 +86,11 @@ class ActivitySeeder extends Seeder
             Activity::forceCreate([
                 'title' => $title,
                 'description' => $description,
+                'job_title_id' => match (true) {
+                    $title === self::TICKETS => null, // everyone answers tickets
+                    in_array($title, self::SYSTEMS_WORK, true) => $systems,
+                    default => $analyst,
+                },
                 'is_active' => true,
                 'created_by' => $adminId,
                 'created_at' => today()->subDays(self::DAYS_OF_HISTORY),

@@ -20,7 +20,7 @@ function successMessage(Testable $page): string
 test('every action says what happened and to what', function () {
     $this->actingAs(User::factory()->admin()->create());
 
-    $activities = Livewire::test(ManageActivities::class)->call('create')->set('title', 'Check backup')->call('save');
+    $activities = Livewire::test(ManageActivities::class)->call('create')->set('doneBy', 'everyone')->set('title', 'Check backup')->call('save');
     expect(successMessage($activities))->toBe('Activity added: "Check backup" is now on the daily board.');
 
     $activity = Activity::sole();

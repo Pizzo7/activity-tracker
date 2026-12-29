@@ -35,6 +35,16 @@
                     <flux:sidebar.item icon="users" :href="route('staff.index')" :current="request()->routeIs('staff.*')" wire:navigate>
                         Staff
                     </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="briefcase" :href="route('job-titles.index')" :current="request()->routeIs('job-titles.*')" wire:navigate>
+                        Job titles
+                    </flux:sidebar.item>
+                @endcan
+
+                @can('see-change-log')
+                    <flux:sidebar.item icon="clipboard-document-list" :href="route('change-log')" :current="request()->routeIs('change-log')" wire:navigate>
+                        Change log
+                    </flux:sidebar.item>
                 @endcan
 
                 {{-- Settings drops open when you point at it. A click keeps it open or closes it, and that is how it works on a phone. --}}

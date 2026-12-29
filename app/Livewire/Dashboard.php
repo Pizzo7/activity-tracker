@@ -7,7 +7,9 @@ use App\Models\Activity;
 use App\Models\ActivityUpdate;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -33,7 +35,7 @@ class Dashboard extends Component
     #[Computed]
     public function activities(): Collection
     {
-        return Activity::query()->forDay(today()->toDateString())->withUpdatesOn(today()->toDateString())->orderBy('title')->get();
+        return $this->activitiesOf(today());
     }
 
     /**
@@ -82,7 +84,7 @@ class Dashboard extends Component
     {
         return [
             'total' => User::where('is_active', true)->count(),
-            'withUpdates' => ActivityUpdate::onDate(today()->toDateString())->distinct()->count('user_id'),
+            'withUpdates' => ActivityUpdate::visibleTo(Auth::user())->onDate(today()->toDateString())->distinct()->count('user_id'),
         ];
     }
 
@@ -98,7 +100,7 @@ class Dashboard extends Component
 
         for ($daysAgo = 0; $daysAgo < self::DAYS_SHOWN; $daysAgo++) {
             $day = CarbonImmutable::today()->subDays($daysAgo);
-            $activities = Activity::query()->forDay($day->toDateString())->withUpdatesOn($day->toDateString())->get();
+            $activities = $this->activitiesOf($day);
 
             $week[] = [
                 'day' => $day,
@@ -114,4 +116,19 @@ class Dashboard extends Component
      * Runs every 30 seconds. The page then draws itself again, so the numbers stay fresh.
      */
     public function refreshDashboard(): void {}
+
+    /**
+     * The activities of one day that the person may see, each with that day's updates.
+     *
+     * @return Collection<int, Activity>
+     */
+    private function activitiesOf(CarbonInterface $day): Collection
+    {
+        return Activity::query()
+            ->visibleTo(Auth::user())
+            ->forDay($day->toDateString())
+            ->withUpdatesOn($day->toDateString())
+            ->orderBy('title')
+            ->get();
+    }
 }

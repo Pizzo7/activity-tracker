@@ -8,6 +8,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -112,6 +113,24 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
+    }
+
+    /**
+     * Only the people who may see this activity. It is the same rule as Activity::visibleTo(),
+     * asked the other way round: admins, and those with the right job title.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeWhoSee(Builder $query, Activity $activity): Builder
+    {
+        if ($activity->job_title_id === null) {
+            return $query; // it is for everyone
+        }
+
+        return $query->where(fn (Builder $query) => $query
+            ->where('role', self::ROLE_ADMIN)
+            ->orWhere('job_title_id', $activity->job_title_id));
     }
 
     /**

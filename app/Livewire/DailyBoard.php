@@ -9,6 +9,7 @@ use App\Enums\ActivityStatus;
 use App\Models\Activity;
 use App\Models\ActivityUpdate;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -106,7 +107,7 @@ class DailyBoard extends Component
     #[Computed]
     public function activities(): Collection
     {
-        return Activity::query()->forDay($this->date)->withUpdatesOn($this->date)->orderBy('title')->get();
+        return $this->activitiesOfDay()->withUpdatesOn($this->date)->orderBy('title')->get();
     }
 
     /**
@@ -165,6 +166,7 @@ class DailyBoard extends Component
     public function updates(): Collection
     {
         return ActivityUpdate::query()
+            ->visibleTo(Auth::user())
             ->onDate($this->date)
             ->with(['user.jobTitle', 'activity'])
             ->orderByDesc('id')
@@ -186,7 +188,7 @@ class DailyBoard extends Component
     {
         $this->moveToNewDay();
 
-        $this->activityId = Activity::forDay($this->date)->findOrFail($activityId)->id;
+        $this->activityId = $this->activitiesOfDay()->findOrFail($activityId)->id;
         $this->lastSeenUpdateId = $this->lastUpdateOf($this->activityId)?->id;
         $this->status = ActivityStatus::Done->value;
         $this->remark = '';
@@ -205,7 +207,7 @@ class DailyBoard extends Component
 
         abort_unless($this->isOpen(), 403, 'This day is closed.');
 
-        $activity = Activity::forDay($this->date)->findOrFail($this->activityId);
+        $activity = $this->activitiesOfDay()->findOrFail($this->activityId);
 
         if ($this->colleagueWasFaster($activity->id)) {
             return;
@@ -215,6 +217,16 @@ class DailyBoard extends Component
         $update = $this->addUpdate($activity);
         $this->showForm = false;
         $this->showSuccess('Update saved', "{$activity->title} is now marked {$update->status->value}.");
+    }
+
+    /**
+     * The activities of this day that the person may see and update.
+     *
+     * @return Builder<Activity>
+     */
+    private function activitiesOfDay(): Builder
+    {
+        return Activity::query()->visibleTo(Auth::user())->forDay($this->date);
     }
 
     /**

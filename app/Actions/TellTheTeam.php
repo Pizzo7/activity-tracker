@@ -28,10 +28,10 @@ class TellTheTeam
 
         if ($update->status === ActivityStatus::Pending) {
             // Opens today's board, because that is where the next person continues.
-            $this->tell($update->user, new ActivityNews($update->activity, "{$name} left this pending", $update->remark));
+            $this->tell($update->activity, $update->user, new ActivityNews($update->activity, "{$name} left this pending", $update->remark));
         } elseif ($this->wasPendingBefore($update)) {
             $day = $update->work_date->toDateString();
-            $this->tell($update->user, new ActivityNews($update->activity, "{$name} finished this", $update->remark, $day));
+            $this->tell($update->activity, $update->user, new ActivityNews($update->activity, "{$name} finished this", $update->remark, $day));
         }
     }
 
@@ -40,7 +40,7 @@ class TellTheTeam
      */
     public function aboutNewActivity(Activity $activity, User $admin): void
     {
-        $this->tell($admin, new ActivityNews($activity, "{$admin->name} added this activity", $activity->description));
+        $this->tell($activity, $admin, new ActivityNews($activity, "{$admin->name} added this activity", $activity->description));
     }
 
     /**
@@ -57,12 +57,14 @@ class TellTheTeam
     }
 
     /**
-     * Send it to everyone who can log in, except the person who did it.
+     * Send it to everyone who can log in and may see this activity, except the person who did it.
      */
-    private function tell(User $author, ActivityNews $news): void
+    private function tell(Activity $activity, User $author, ActivityNews $news): void
     {
         DatabaseNotification::where('created_at', '<', now()->subDays(self::DAYS_KEPT))->delete();
 
-        Notification::send(User::where('is_active', true)->whereKeyNot($author->id)->get(), $news);
+        $people = User::whoSee($activity)->where('is_active', true)->whereKeyNot($author->id)->get();
+
+        Notification::send($people, $news);
     }
 }

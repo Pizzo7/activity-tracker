@@ -1,0 +1,27 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * An activity belongs to one job title, or to everyone (null).
+     * Activities that already exist start with "everyone", so nobody loses work they could see before.
+     */
+    public function up(): void
+    {
+        Schema::table('activities', function (Blueprint $table) {
+            // A job title that still has activities cannot be deleted.
+            $table->foreignId('job_title_id')->nullable()->after('description')->constrained()->restrictOnDelete();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('activities', function (Blueprint $table) {
+            $table->dropConstrainedForeignId('job_title_id');
+        });
+    }
+};

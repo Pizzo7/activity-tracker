@@ -14,7 +14,20 @@
     }
 
     .activity-row {
-        grid-template-columns: minmax(0, 1fr) 8rem 8rem 6.5rem;
+        grid-template-columns: minmax(0, 1fr) 9rem 8rem 8rem 8.75rem;
+    }
+}
+
+/* The search and the filter of the daily board */
+.board-filters {
+    display: grid;
+    gap: 0.75rem;
+    max-width: 32rem;
+}
+
+@media (min-width: 30rem) {
+    .board-filters {
+        grid-template-columns: minmax(0, 1fr) 10rem;
     }
 }
 
@@ -31,10 +44,65 @@
 
 @media (min-width: 64rem) {
     .activity-filters {
-        grid-template-columns: minmax(0, 1.8fr) repeat(3, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr));
     }
 
     .activity-filters > :first-child {
         grid-column: auto;
+    }
+}
+
+/* The details page of one activity: the facts in a grid, then one row for each update. */
+.details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem 1.5rem;
+    border-top: 1px solid var(--color-zinc-200);
+    padding-top: 1.25rem;
+    font-size: 0.875rem;
+}
+
+.details dt {
+    color: var(--color-zinc-600);
+}
+
+.details dd {
+    margin-top: 0.25rem;
+    color: var(--color-zinc-900);
+    font-weight: 500;
+}
+
+.dark .details {
+    border-color: var(--color-zinc-700);
+}
+
+.dark .details dt {
+    color: var(--color-zinc-300);
+}
+
+.dark .details dd {
+    color: white;
+}
+
+.history-row {
+    display: grid;
+    align-items: start;
+    gap: 0.5rem 1.5rem;
+    padding: 1rem 0;
+    color: var(--color-zinc-600);
+    font-size: 0.875rem;
+}
+
+.dark .history-row {
+    color: var(--color-zinc-300);
+}
+
+@media (min-width: 64rem) {
+    .details {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .history-row {
+        grid-template-columns: 8rem 5rem minmax(0, 1fr) 14rem;
     }
 }

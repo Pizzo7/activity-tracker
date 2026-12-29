@@ -33,7 +33,7 @@ function seedAgainLater(): void
 test('the first run fills an empty database with the demo data', function () {
     $this->seed();
 
-    expect(User::count())->toBe(3)
+    expect(User::count())->toBe(4)
         ->and(Activity::count())->toBe(12)
         ->and(ActivityUpdate::count())->toBeGreaterThan(700)
         ->and(User::firstWhere('email', 'admin@example.com')->isAdmin())->toBeTrue();
@@ -93,7 +93,7 @@ test('E: a person keeps their role, details and access, even after their email c
 
     seedAgainLater();
 
-    expect(User::count())->toBe(3)
+    expect(User::count())->toBe(4)
         ->and($ama->refresh()->getAttributes())->toBe($before);
 });
 
@@ -219,6 +219,6 @@ test('a strong private password is used for the demo accounts on the live site',
 
     $this->artisan('db:seed', ['--force' => true])->assertSuccessful();
 
-    expect(User::count())->toBe(3)
+    expect(User::count())->toBe(4)
         ->and(User::all()->every(fn (User $user): bool => Hash::check('Only-for-reviewers-7', $user->password)))->toBeTrue();
 });

@@ -40,7 +40,7 @@ The most dangerous moment is the **handover**. When one shift leaves and the nex
 
 The app gives the team one shared list for each day.
 
-1. An admin adds an activity **once**. It then appears on the list every day.
+1. An admin adds an activity **once** and chooses the **job title** that does this work. It then appears every day on the list of those people.
 2. During the day, anyone in the team marks an activity as **done** or **pending**, with a remark.
 3. The app saves who did it and when. It takes both by itself, so nobody can type another name or time.
 4. Work that is still pending **moves to the next day** with its remark, until someone finishes it.
@@ -54,14 +54,19 @@ There are two roles.
 
 | Action | Support staff | Admin |
 |---|:---:|:---:|
+| See and update the activities of their own job title, and those for everyone | Yes | Yes |
+| See and update the activities of **all** job titles | No | Yes |
 | See the dashboard, the daily board, the reports and their own notifications | Yes | Yes |
-| Update an activity | Yes | Yes |
 | Change their own phone number, password and two-factor login | Yes | Yes |
 | Add, edit, switch off and delete activities | No | Yes |
 | Add, edit and switch off people, and send them a new password | No | Yes |
 | Manage the list of job titles | No | Yes |
+| See the change log | No | Yes |
 
-A **job title** (such as "Database Administrator") says what a person does in the company. It gives no permissions. Only the **role** does.
+Two things decide what a person can do:
+
+- The **role** decides which pages and buttons they have.
+- The **job title** (such as "Systems Administrator") decides which activities they see.
 
 ## 4. Functional requirements
 
@@ -69,26 +74,28 @@ A **job title** (such as "Database Administrator") says what a person does in th
 
 | No. | Requirement | How the app meets it | Main code |
 |---|---|---|---|
-| FR1 | Input the daily activities | Admins add activities on the Activities page. Each one appears on the daily board every day. | [`ManageActivities`](../app/Livewire/Activities/ManageActivities.php) |
+| FR1 | Input the daily activities | Admins add activities on the Activities page and choose the job title that does the work. Each one appears every day on the board of those people. | [`ManageActivities`](../app/Livewire/Activities/ManageActivities.php) |
 | FR2 | Update the status to done or pending, with a remark | An update window on the daily board. A pending update must have a remark. | [`DailyBoard`](../app/Livewire/DailyBoard.php) |
 | FR3 | Capture the details of the person who updates, and the time | The person comes from the login and the time from the server. The board shows the name, job title, staff ID and phone. | [`ActivityUpdate`](../app/Models/ActivityUpdate.php) |
 | FR4 | Show all updates of a day, for handover | The daily board shows the list with its status, then every update of that day. Pending work from earlier days is included. | [`DailyBoard`](../app/Livewire/DailyBoard.php) |
-| FR5 | Report on activity histories over a custom period | Any two dates, with a search, a status filter and a CSV download. | [`ActivityReport`](../app/Livewire/Reports/ActivityReport.php) |
+| FR5 | Report on activity histories over a custom period | Any two dates, with a search, filters for job title and status, and a CSV download. | [`ActivityReport`](../app/Livewire/Reports/ActivityReport.php) |
 | FR6 | Authenticate users | Login with email and password. Every page needs a login. | [`FortifyServiceProvider`](../app/Providers/FortifyServiceProvider.php) |
 
 ### Added because daily use needs them
 
 | No. | Feature | The problem it solves |
 |---|---|---|
-| FR7 | Dashboard | The state of the day is clear in a few seconds. |
-| FR8 | Notifications | People hear about unfinished work without searching for it. |
-| FR9 | Staff management | An admin controls who can log in. There is no public registration. |
-| FR10 | Login details by email, and a password change at the first login | A new employee gets access quickly, but the admin never knows their final password. |
-| FR11 | "Forgot password" by email | People can get back in without waiting for an admin. |
-| FR12 | Two-factor login | A stolen password alone is not enough to log in. Each person can switch it on. |
-| FR13 | Record of admin changes | It is clear who changed an activity or an account. |
-| FR14 | List of days without an update | A report also shows what was **not** done. |
-| FR15 | "Are you sure?" window | It prevents mistakes with actions that take something away. |
+| FR7 | Details page for each activity | The tables stay short, and the whole story of an activity is in one place. |
+| FR8 | Activities by job title | An organisation can have very many activities. People see only the work that is theirs. |
+| FR9 | Dashboard | The state of the day is clear in a few seconds. |
+| FR10 | Notifications | People hear about unfinished work without searching for it. |
+| FR11 | Staff management | An admin controls who can log in. There is no public registration. |
+| FR12 | Login details by email, and a password change at the first login | A new employee gets access quickly, but the admin never knows their final password. |
+| FR13 | "Forgot password" by email | People can get back in without waiting for an admin. |
+| FR14 | Two-factor login | A stolen password alone is not enough to log in. Each person can switch it on. |
+| FR15 | Change log for admins | It is clear who changed an activity, an account or a job title, and when. |
+| FR16 | List of days without an update | A report also shows what was **not** done. |
+| FR17 | "Are you sure?" window | It prevents mistakes with actions that take something away. |
 
 ## 5. Non-functional requirements
 
@@ -97,7 +104,7 @@ A **job title** (such as "Database Administrator") says what a person does in th
 | **Security** | Permissions are checked on the server for every request. Passwords are hashed, login attempts are limited, and sessions end after 2 hours without use. See [section 10](#10-security). |
 | **Accountability** | The app only adds updates. It never changes or deletes one. The database refuses to delete a person or an activity that has history. |
 | **Reliability** | An update and its notifications are saved together or not at all. If an email fails, the admin sees the login details on the screen instead. |
-| **Performance** | Indexes for the daily board and the reports, 25 rows on a page, and related records loaded together. The CSV file is written in parts, so a long report does not fill the memory. |
+| **Performance** | Indexes for the daily board and the reports, long lists divided into pages, and related records loaded together. The CSV file is written in parts, so a long report does not fill the memory. |
 | **Usability** | Simple words, clear messages after each action, and a layout for phones as well as computers. |
 | **Accessibility** | Buttons that show only an icon also have a name for screen readers. A status is always written as a word, never shown by colour alone. |
 | **Maintainability** | Small methods with clear names, comments that explain why, one code style, and automatic checks. |
@@ -185,6 +192,7 @@ This shows the rules, simplified. In the code, each rule is a small class in `ap
 ```mermaid
 erDiagram
     JOB_TITLES |o--o{ USERS : "describes"
+    JOB_TITLES |o--o{ ACTIVITIES : "does"
     USERS |o--o{ ACTIVITIES : "adds"
     USERS ||--o{ ACTIVITY_UPDATES : "makes"
     ACTIVITIES ||--o{ ACTIVITY_UPDATES : "has"
@@ -211,6 +219,7 @@ erDiagram
         bigint id PK
         string title UK
         text description
+        bigint job_title_id FK "empty means everyone"
         boolean is_active
         timestamp switched_off_at
         bigint created_by FK
@@ -244,7 +253,7 @@ The diagram shows the main columns. Laravel's own tables (sessions, cache, jobs 
 ### Rules in the database
 
 - **Unique** values: a person's email and staff ID, an activity title and a job title.
-- **No deleting with history**: the database refuses to delete an activity or a person that has updates, or a job title that someone has.
+- **No deleting with history**: the database refuses to delete an activity or a person that has updates, or a job title that a person or an activity still has.
 - **Indexes** on `(work_date, activity_id)` and `(activity_id, work_date)`. The first one helps the reports and the daily board. The second one quickly finds the last update of each activity.
 
 ### Two dates on every update
@@ -266,9 +275,15 @@ If Ama marks an activity pending and Kofi later marks it done, both updates stay
 
 The status of an activity on a day is its last update of that day. No update means pending. Because the status is not saved a second time, it can never disagree with the history.
 
-### Activities are shared, not assigned
+### Activities belong to a job title, not to one person
 
-Work passes between shifts, so it must not wait for one person to come back. Anyone can continue it, and the history shows who did.
+An organisation can have hundreds of activities, and a data scientist has no use for the list of a platform engineer. So each activity belongs to **one job title**, or to **everyone** when the whole team shares the work.
+
+It is not given to one person, because work passes between shifts and must not wait for someone to come back. Everyone with the same job title can continue it, and the history shows who did.
+
+The rule is in one place: `visibleTo()` in [`Activity`](../app/Models/Activity.php). The daily board, the dashboard, the reports and the CSV file all use it, and notifications follow the same rule. So the work of others is not only hidden from the screen: the server refuses it.
+
+*The other way:* a separate list of categories. It would need a second list to maintain and to connect to people, while the job titles already say who does what.
 
 ### Pending work never disappears
 
@@ -341,12 +356,22 @@ The board refreshes every 30 seconds, so everyone sees the same state.
 
 It answers three questions: how is today going, what needs attention, and how was the last week? Work left from earlier days comes first. A click on an activity opens the board and highlights that activity.
 
+### The details of an activity
+
+![The details page of one activity](images/activity-details.webp)
+
+The tables show only a summary: the title, a short text, the status and the last update. A click on a row opens the details page, with the full instructions, the job title, who added it, today's status, the totals and the **whole history** with the details of each person.
+
+A click on an update in a report opens the page of the history that holds it, and marks it. So a long history stays easy to use.
+
+The code is in [`ShowActivity`](../app/Livewire/Activities/ShowActivity.php). People can open only the activities they may see.
+
 ### Reports
 
-![The reports page, with a search, a period, two dates and a status](images/reports.webp)
+![The reports page, with a search, a job title, two dates and a status](images/reports.webp)
 
-- Choose a quick period, or any two dates.
-- Search by activity, remark, name or staff ID, and filter by status.
+- Choose any two dates. The page starts with the last 7 days.
+- Search by activity, remark, name or staff ID, and filter by job title and by status. The job title is the one of the activity, not of the person.
 - The filters are in the page address, so a report can be shared as a link with a colleague.
 - The table, the totals and the CSV file all use the same query (`results()`), so they always match.
 - "Days without an update" lists the days when an activity was on the list but nobody updated it.
@@ -356,13 +381,30 @@ It answers three questions: how is today going, what needs attention, and how wa
 
 ![The activities page for admins](images/activities.webp)
 
-The newest activity comes first. Admins can search, filter by date added and by on or off, and change the order. The page also shows the latest admin changes.
+The newest activity comes first. For each new activity, the admin must choose a job title or "Everyone". Admins can search, filter by job title, by date added and by on or off, and change the order. The list shows 10 activities on a page. The page also shows the latest admin changes.
 
 ### Staff and job titles
 
 ![The staff page for admins](images/staff.webp)
 
-Admins can search and filter people, and add or edit them. Admins cannot switch off their own account or change their own role, so the app always keeps at least one admin.
+Admins can search and filter people, and add or edit them. Every person must have a job title, because it decides which activities they see. The job titles have their own page, with a search and the number of people and activities for each title. A click on a number opens that list. A title that is still in use cannot be removed.
+
+![The job titles page for admins](images/job-titles.webp)
+
+Admins cannot switch off their own account or change their own role, so the app always keeps at least one admin.
+
+### Change log
+
+![The change log for admins](images/change-log.webp)
+
+The app keeps two histories, each for its own question:
+
+| Page | The question it answers | Who sees it |
+|---|---|---|
+| **Reports** | Who did the daily work, and when? | Everyone, for their own job title. An admin sees all. |
+| **Change log** | Who changed the activities, the people or the job titles? | Admins only |
+
+Admins can search the change log and filter it by subject and by date. The app only adds lines to it: no page can change or delete one. A password is never written in it. The code is in [`ChangeLog`](../app/Livewire/ChangeLog.php).
 
 ### New employees: from "Add person" to their first login
 
@@ -428,7 +470,7 @@ The app sends two emails: the login details and the "Forgot password" link. News
 
 ![The notifications page](images/notifications.webp)
 
-People get a notification only when:
+People get a notification only about activities they may see, and only when:
 
 - work is left **pending**,
 - pending work is **finished**,
@@ -449,6 +491,7 @@ One window in the layout serves the whole app ([`are-you-sure`](../resources/vie
 | Risk | Protection |
 |---|---|
 | Someone opens a page that is not for them | The route and the page both check the permission on the server. Hiding a button is not the protection. |
+| Someone opens the activity of another job title with a changed request | The server looks only among the activities that this person may see, and answers "not found". |
 | Someone makes themselves an admin with a changed form | `role` and `is_active` cannot be filled in from a form. Only the code sets them. |
 | Someone saves an update in another person's name | The person always comes from the login. |
 | Someone guesses passwords | At most 5 tries a minute for each email and network address. The two-factor code also has a limit of 5 tries a minute. |
@@ -495,6 +538,8 @@ The tests use a small database in memory, so they are fast. They cover the rules
 - pending work appears the next day,
 - a day older than yesterday cannot be changed,
 - support staff cannot open the admin pages,
+- nobody can see or update the activities of another job title,
+- a link to an old update opens the right page of the history,
 - the CSV file follows the search,
 - a temporary password opens no page except "Choose your password".
 
@@ -541,10 +586,12 @@ The full steps are in the [README](../README.md#put-it-online).
 - If someone loses both their phone and their recovery codes, an admin cannot switch off two-factor login for them in the app.
 - All times use one time zone, UTC, which is the same as Ghana time.
 - "Updates are never changed" is a rule of the app. Someone with direct access to the database could still change a row.
+- An activity has one job title or everyone, not two or three titles.
+- When an activity moves to another job title, its history moves with it.
 
 ### Possible next steps
 
 - Activities for certain days only, such as every Monday or once a month
-- More than one team, each with its own list
+- Several job titles for one activity
 - A daily summary by email for the team lead
 - Live updates with WebSockets instead of a refresh every 30 seconds, if the team grows

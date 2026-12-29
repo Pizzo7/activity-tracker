@@ -15,8 +15,8 @@ beforeEach(function () {
 test('an admin can add, rename and remove a job title', function () {
     $window = Livewire::actingAs($this->admin)->test(ManageJobTitles::class);
 
-    $window->set('name', ' Database Administrator ')->call('save')->assertHasNoErrors()->assertDispatched('job-titles-changed');
-    $window->set('name', 'Database Administrator')->call('save')->assertHasErrors(['name' => 'unique']);
+    $window->call('create')->set('name', ' Database Administrator ')->call('save')->assertHasNoErrors()->assertSet('showForm', false);
+    $window->call('create')->set('name', 'Database Administrator')->call('save')->assertHasErrors(['name' => 'unique']);
     $window->set('name', '  ')->call('save')->assertHasErrors(['name' => 'required']);
 
     // Everyone with the title gets the new name.
@@ -40,7 +40,11 @@ test('a job title that someone has cannot be removed', function () {
 });
 
 test('support staff cannot change the job titles', function () {
-    Livewire::actingAs(User::factory()->create())->test(ManageJobTitles::class)->assertForbidden();
+    $ama = User::factory()->create();
+
+    Livewire::actingAs($ama)->test(ManageJobTitles::class)->assertForbidden();
+    $this->actingAs($ama)->get(route('job-titles.index'))->assertForbidden();
+    $this->actingAs($ama)->get(route('dashboard'))->assertDontSee(route('job-titles.index'));
 });
 
 test('a person needs a job title from the list', function () {
@@ -86,4 +90,17 @@ test('a staff ID can be corrected until the person has made an update', function
 
     $changeId('AS-0099')->assertHasNoErrors();
     expect($ama->refresh()->staff_id)->toBe('AS-0020');
+});
+
+test('the job titles have their own page, with a search, pages and the numbers of each title', function () {
+    foreach (range(10, 21) as $number) {
+        jobTitle("Engineer {$number}");
+    }
+    Activity::create(['title' => 'Check servers', 'job_title_id' => jobTitle('Team Lead')]);
+
+    $this->actingAs($this->admin)->get(route('job-titles.index'))->assertOk()->assertSee('Engineer 10')->assertDontSee('Engineer 21');
+
+    $page = Livewire::test(ManageJobTitles::class)->call('setPage', 2)->assertSee('Engineer 21');
+    $page->set('search', 'lead')->assertSee(['Team Lead', '1 person', '1 activity'])->assertDontSee('Engineer');
+    $page->set('search', 'nothing')->assertSee('No job title matches your search.');
 });

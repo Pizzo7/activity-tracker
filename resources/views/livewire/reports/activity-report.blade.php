@@ -20,13 +20,12 @@
         <div class="report-filters">
             <flux:input type="search" label="Search" icon="magnifying-glass" placeholder="Activity, remark or person" wire:model.live.debounce.300ms="search" />
 
-            <flux:select label="Period" wire:change="choosePeriod($event.target.value)">
-                @foreach (array_keys($this->periods) as $name)
-                    <flux:select.option value="{{ $name }}" :selected="$name === $this->period">{{ $name }}</flux:select.option>
+            <flux:select label="Job title" wire:model.live="jobTitle">
+                <flux:select.option value="">All job titles</flux:select.option>
+                <flux:select.option value="{{ \App\Models\Activity::EVERYONE }}">Everyone</flux:select.option>
+                @foreach ($this->jobTitles as $option)
+                    <flux:select.option value="{{ $option->id }}">{{ $option->name }}</flux:select.option>
                 @endforeach
-                @if ($this->period === '')
-                    <flux:select.option value="" selected>Own dates</flux:select.option>
-                @endif
             </flux:select>
 
             <flux:input type="date" label="From" wire:model.live="from" />
@@ -53,7 +52,7 @@
                 </p>
             @endif
 
-            @if ($search || $status)
+            @if ($search || $jobTitle || $status)
                 <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="clearFilters" class="shrink-0">Clear filters</flux:button>
             @endif
         </div>
@@ -68,11 +67,11 @@
 
                     <ul class="divide-y divide-zinc-200 dark:divide-zinc-700">
                         @foreach ($updates as $update)
-                            <li wire:key="update-{{ $update->id }}" class="report-row">
+                            <li wire:key="update-{{ $update->id }}" class="report-row opens-details">
                                 <span class="report-time">{{ $update->created_at->isSameDay($update->work_date) ? $update->created_at->format('H:i') : $update->created_at->format('j M, H:i') }}</span>
                                 <span class="report-text">
-                                    <span class="block font-medium text-zinc-900 dark:text-white">{{ $update->activity->title }}</span>
-                                    <span class="mt-0.5 block">{{ $update->remark ?? 'No remark' }}</span>
+                                    <span class="block font-medium text-zinc-900 dark:text-white"><x-update-link :$update /></span>
+                                    <span class="mt-0.5 line-clamp-1">{{ $update->remark ?? 'No remark' }}</span>
                                 </span>
                                 <span class="report-status"><x-status-badge :status="$update->status" /></span>
                                 <span class="report-person">
@@ -108,7 +107,7 @@
                         @endphp
 
                         <li class="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)]">
-                            <span class="font-medium text-zinc-900 dark:text-white">{{ $row['title'] }}</span>
+                            <a href="{{ route('activities.show', $row['id']) }}" wire:navigate class="font-medium text-zinc-900 hover:underline dark:text-white">{{ $row['title'] }}</a>
                             <span class="font-medium text-pending-ink">{{ count($row['days']) }} {{ Str::plural('day', count($row['days'])) }}</span>
                             <span class="text-zinc-600 dark:text-zinc-300">{{ implode(', ', $shown) }}{{ $more > 0 ? " and {$more} more" : '' }}</span>
                         </li>

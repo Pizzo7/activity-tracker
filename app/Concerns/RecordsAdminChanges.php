@@ -13,7 +13,7 @@ use Livewire\Attributes\Computed;
 trait RecordsAdminChanges
 {
     /**
-     * Which page this is: 'activities' or 'staff'.
+     * Which page this is: 'activities', 'staff' or 'job titles'.
      */
     abstract protected function area(): string;
 

@@ -7,6 +7,8 @@ use App\Concerns\RecordsAdminChanges;
 use App\Concerns\ShowsSuccess;
 use App\Enums\ActivityStatus;
 use App\Models\Activity;
+use App\Models\JobTitle;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Notifications\DatabaseNotification;
@@ -18,6 +20,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 /**
  * The page where an admin looks after the daily checklist:
@@ -28,6 +31,9 @@ class ManageActivities extends Component
 {
     use RecordsAdminChanges;
     use ShowsSuccess;
+    use WithPagination;
+
+    private const ROWS_PER_PAGE = 10;
 
     // How many days back "Added" looks, with the words people see.
     public const ADDED = ['1' => 'Today', '7' => 'Last 7 days', '30' => 'Last 30 days'];
@@ -39,6 +45,10 @@ class ManageActivities extends Component
     // The search and the filters. They are kept in the page address.
     #[Url]
     public string $search = '';
+
+    // The number of a job title, or "everyone".
+    #[Url]
+    public string $jobTitle = '';
 
     #[Url]
     public string $added = '';
@@ -62,6 +72,9 @@ class ManageActivities extends Component
 
     public string $description = '';
 
+    // Who does this work: the number of a job title, or "everyone". Empty means not chosen yet.
+    public string $doneBy = '';
+
     /**
      * Runs before every action on this page. Anyone who is not an admin is stopped here.
      */
@@ -71,12 +84,22 @@ class ManageActivities extends Component
     }
 
     /**
-     * The activities that match the search and the filters. Switched-off ones always come last.
+     * Runs when a filter or the order changes: go back to the first page of the list.
+     */
+    public function updated(string $property): void
+    {
+        if (in_array($property, ['search', 'jobTitle', 'added', 'show', 'sort'], true)) {
+            $this->resetPage();
+        }
+    }
+
+    /**
+     * One page of the activities that match the search and the filters. Switched-off ones always come last.
      *
-     * @return Collection<int, Activity>
+     * @return LengthAwarePaginator<int, Activity>
      */
     #[Computed]
-    public function activities(): Collection
+    public function activities(): LengthAwarePaginator
     {
         [$column, $direction] = match ($this->sort) {
             'oldest' => ['created_at', 'asc'],
@@ -85,11 +108,15 @@ class ManageActivities extends Component
         };
 
         return Activity::query()
-            ->with(['creator', 'latestUpdate.user'])
+            ->with(['creator', 'jobTitle', 'latestUpdate.user'])
             // when() adds a rule only if that filter was used.
             ->when(
                 trim($this->search),
                 fn (Builder $query, string $words) => $query->whereAny(['title', 'description'], 'like', "%{$words}%"),
+            )
+            ->when(
+                $this->jobTitle,
+                fn (Builder $query, string $choice) => $query->ofJobTitle($choice),
             )
             ->when(
                 isset(self::ADDED[$this->added]),
@@ -102,7 +129,7 @@ class ManageActivities extends Component
             ->orderByDesc('is_active')
             ->orderBy($column, $direction)
             ->orderBy('title') // several can be added at the same moment
-            ->get();
+            ->paginate(self::ROWS_PER_PAGE);
     }
 
     /**
@@ -115,11 +142,23 @@ class ManageActivities extends Component
     }
 
     /**
+     * The job titles to choose from.
+     *
+     * @return Collection<int, JobTitle>
+     */
+    #[Computed]
+    public function jobTitles(): Collection
+    {
+        return JobTitle::orderBy('name')->get();
+    }
+
+    /**
      * Show every activity again. The order stays the same.
      */
     public function clearFilters(): void
     {
-        $this->reset('search', 'added', 'show');
+        $this->reset('search', 'jobTitle', 'added', 'show');
+        $this->resetPage();
     }
 
     /**
@@ -127,7 +166,7 @@ class ManageActivities extends Component
      */
     public function create(): void
     {
-        $this->reset('activityId', 'title', 'description');
+        $this->reset('activityId', 'title', 'description', 'doneBy');
         $this->resetValidation();
         $this->showForm = true;
     }
@@ -142,6 +181,7 @@ class ManageActivities extends Component
         $this->activityId = $activity->id;
         $this->title = $activity->title;
         $this->description = $activity->description ?? '';
+        $this->doneBy = (string) ($activity->job_title_id ?? Activity::EVERYONE);
         $this->resetValidation();
         $this->showForm = true;
     }
@@ -157,20 +197,26 @@ class ManageActivities extends Component
             // Two activities cannot share a title. When editing, ignore the activity itself.
             'title' => ['required', 'string', 'max:150', Rule::unique('activities', 'title')->ignore($this->activityId)],
             'description' => ['nullable', 'string', 'max:1000'],
+            'doneBy' => ['required', Rule::in([Activity::EVERYONE, ...$this->jobTitles()->modelKeys()])],
+        ], [
+            'doneBy.*' => 'Choose who does this work.',
         ]);
 
         $details = [
             'title' => $this->title,
             'description' => trim($this->description) ?: null,
+            'job_title_id' => $this->doneBy === Activity::EVERYONE ? null : (int) $this->doneBy,
         ];
 
         if ($this->activityId === null) {
             $activity = Activity::create([...$details, 'created_by' => Auth::id()]);
             app(TellTheTeam::class)->aboutNewActivity($activity, Auth::user());
             $this->recordChange("Added \"{$this->title}\"");
+            $this->resetPage(); // the newest is on the first page
             [$heading, $state] = ['Activity added', 'now on the daily board'];
         } else {
             $this->change(Activity::findOrFail($this->activityId), $details);
+            $this->leaveEmptyPage();
             [$heading, $state] = ['Changes saved', 'up to date'];
         }
 
@@ -193,6 +239,8 @@ class ManageActivities extends Component
         ]);
 
         $this->recordChange(($activity->is_active ? 'Switched on' : 'Switched off')." \"{$activity->title}\"");
+
+        $this->leaveEmptyPage();
 
         $isStillPending = $activity->latestUpdate?->status === ActivityStatus::Pending;
 
@@ -218,6 +266,7 @@ class ManageActivities extends Component
             $activity->delete();
         });
 
+        $this->leaveEmptyPage();
         $this->recordChange("Deleted \"{$activity->title}\"");
         $this->showSuccess('Activity deleted', "\"{$activity->title}\" had no updates, so no history is lost.");
     }
@@ -228,9 +277,21 @@ class ManageActivities extends Component
     }
 
     /**
+     * A change can take away the last activity of a page. Then go back to the first page.
+     */
+    private function leaveEmptyPage(): void
+    {
+        if ($this->activities()->isEmpty()) {
+            $this->resetPage();
+        }
+
+        unset($this->activities); // read the list again when the page is drawn
+    }
+
+    /**
      * Save the new details of an activity, and write down what is different.
      *
-     * @param  array{title: string, description: string|null}  $details
+     * @param  array{title: string, description: string|null, job_title_id: int|null}  $details
      */
     private function change(Activity $activity, array $details): void
     {
@@ -243,6 +304,11 @@ class ManageActivities extends Component
 
         if ($activity->wasChanged('description')) {
             $this->recordChange("Changed the instructions of \"{$activity->title}\"");
+        }
+
+        if ($activity->wasChanged('job_title_id')) {
+            $people = $activity->load('jobTitle')->jobTitle->name ?? 'everyone';
+            $this->recordChange("Gave \"{$activity->title}\" to {$people}");
         }
     }
 }

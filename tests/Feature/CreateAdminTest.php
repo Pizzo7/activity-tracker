@@ -40,7 +40,7 @@ test('a new site starts with one admin, who then creates everything else in the 
         ->set('name', 'Ama Owusu')->set('email', 'ama@company.test')->set('staffId', 'AS-0002')
         ->set('phone', '020 000 0002')->set('jobTitleId', jobTitle('Analyst'))
         ->call('save')->assertHasNoErrors();
-    Livewire::test(ManageActivities::class)->call('create')->set('title', 'Check SMS count')->call('save')->assertHasNoErrors();
+    Livewire::test(ManageActivities::class)->call('create')->set('title', 'Check SMS count')->set('doneBy', 'everyone')->call('save')->assertHasNoErrors();
 
     expect(User::firstWhere('email', 'ama@company.test')->isAdmin())->toBeFalse()
         ->and(Activity::sole()->created_by)->toBe($admin->id);

@@ -120,9 +120,11 @@ class ActivityUpdateSeeder extends Seeder
 
         for ($daysAgo = ActivitySeeder::DAYS_OF_HISTORY; $daysAgo >= 2; $daysAgo--) {
             // The two shifts change places every day.
-            [$morning, $afternoon] = $daysAgo % 2 === 0 ? ['ama', 'kofi'] : ['kofi', 'ama'];
+            $shifts = $daysAgo % 2 === 0 ? ['ama', 'kofi'] : ['kofi', 'ama'];
 
             foreach (array_keys(self::REMARKS) as $position => $title) {
+                // Esi is the only systems administrator, so she does that work in both shifts.
+                [$morning, $afternoon] = in_array($title, ActivitySeeder::SYSTEMS_WORK, true) ? ['esi', 'esi'] : $shifts;
                 $chance = $this->number("{$title} {$daysAgo}", 100);
                 $time = CarbonImmutable::today()->subDays($daysAgo)->setTime(7, 40)->addMinutes($position * 17 + $chance % 12);
 
@@ -133,7 +135,7 @@ class ActivityUpdateSeeder extends Seeder
                     continue; // forgotten that day
                 } elseif ($chance < 16) {
                     $this->add($title, $morning, ActivityStatus::Pending, $this->remark($title, 'pending', $daysAgo), $time);
-                    $this->add($title, $afternoon, ActivityStatus::Done, 'Taken over from the morning shift. '.$this->remark($title, 'done', $daysAgo), $time->addHours(5));
+                    $this->add($title, $afternoon, ActivityStatus::Done, ($morning === $afternoon ? 'Checked again. ' : 'Taken over from the morning shift. ').$this->remark($title, 'done', $daysAgo), $time->addHours(5));
                 } elseif ($chance < 20 && $daysAgo > 2) {
                     $this->add($title, $afternoon, ActivityStatus::Pending, $this->remark($title, 'pending', $daysAgo), $time->addHours(7));
                     $leftPending[$title] = true;
@@ -154,14 +156,14 @@ class ActivityUpdateSeeder extends Seeder
     {
         $day = CarbonImmutable::yesterday();
 
-        $this->add(ActivitySeeder::BACKUP, 'kofi', ActivityStatus::Done, 'Backup finished at 02:10 with no errors.', $day->setTime(8, 45));
+        $this->add(ActivitySeeder::BACKUP, 'esi', ActivityStatus::Done, 'Backup finished at 02:10 with no errors.', $day->setTime(8, 45));
         $this->add(ActivitySeeder::SMS_COUNT, 'ama', ActivityStatus::Done, 'Counts matched: 48,210 in both places.', $day->setTime(9, 15));
         $this->add(ActivitySeeder::ERROR_LOGS, 'ama', ActivityStatus::Pending, 'Vendor is still sending the logs. Handing over to the afternoon shift.', $day->setTime(10, 30));
         $this->add(ActivitySeeder::ERROR_LOGS, 'kofi', ActivityStatus::Done, 'Logs received and reviewed. No critical errors.', $day->setTime(15, 40));
         $this->add(ActivitySeeder::GATEWAY, 'kofi', ActivityStatus::Pending, 'Some timeouts seen. Needs follow-up tomorrow.', $day->setTime(16, 20));
         $this->add(ActivitySeeder::PAYMENTS, 'ama', ActivityStatus::Done, 'All responses under 2 seconds.', $day->setTime(9, 35));
         $this->add(ActivitySeeder::JOBS, 'kofi', ActivityStatus::Done, 'One job failed and worked after a restart.', $day->setTime(8, 55));
-        $this->add(ActivitySeeder::SERVERS, 'ama', ActivityStatus::Done, 'All servers are within the limits.', $day->setTime(10, 5));
+        $this->add(ActivitySeeder::SERVERS, 'esi', ActivityStatus::Done, 'All servers are within the limits.', $day->setTime(10, 5));
         $this->add(ActivitySeeder::FAILED_SMS, 'kofi', ActivityStatus::Pending, 'Many failures on one network. Waiting for their answer.', $day->setTime(16, 45));
         $this->add(ActivitySeeder::PORTALS, 'ama', ActivityStatus::Done, 'All portals open and sign-in works.', $day->setTime(8, 20));
         $this->add(ActivitySeeder::CERTIFICATES, 'admin', ActivityStatus::Done, 'One certificate renewed today.', $day->setTime(14, 10));
@@ -176,11 +178,11 @@ class ActivityUpdateSeeder extends Seeder
         $hoursAgo = fn (int $hours): CarbonImmutable => CarbonImmutable::now()->subHours($hours)->max(CarbonImmutable::today());
 
         $this->add(ActivitySeeder::SMS_COUNT, 'ama', ActivityStatus::Pending, 'Waiting for the log export to finish.', $hoursAgo(4));
-        $this->add(ActivitySeeder::BACKUP, 'ama', ActivityStatus::Done, 'Backup finished at 02:05 with no errors.', $hoursAgo(4));
+        $this->add(ActivitySeeder::BACKUP, 'esi', ActivityStatus::Done, 'Backup finished at 02:05 with no errors.', $hoursAgo(4));
         $this->add(ActivitySeeder::PORTALS, 'ama', ActivityStatus::Done, 'All portals open and sign-in works.', $hoursAgo(3));
         $this->add(ActivitySeeder::JOBS, 'kofi', ActivityStatus::Done, 'All jobs finished on time.', $hoursAgo(3));
         $this->add(ActivitySeeder::GATEWAY, 'kofi', ActivityStatus::Done, 'Timeouts stopped after restarting the connector.', $hoursAgo(2));
-        $this->add(ActivitySeeder::SERVERS, 'kofi', ActivityStatus::Pending, 'One server has little space left. Cleaning up.', $hoursAgo(1));
+        $this->add(ActivitySeeder::SERVERS, 'esi', ActivityStatus::Pending, 'One server has little space left. Cleaning up.', $hoursAgo(1));
     }
 
     /**

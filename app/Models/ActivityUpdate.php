@@ -60,6 +60,17 @@ class ActivityUpdate extends Model
     }
 
     /**
+     * Only the updates of activities that this person may see.
+     *
+     * @param  Builder<ActivityUpdate>  $query
+     * @return Builder<ActivityUpdate>
+     */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        return $query->whereHas('activity', fn (Builder $activities) => $activities->visibleTo($user));
+    }
+
+    /**
      * Only the updates that belong to one day.
      * Use it like this: ActivityUpdate::onDate('2026-12-30')->get()
      *
