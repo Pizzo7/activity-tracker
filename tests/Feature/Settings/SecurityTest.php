@@ -47,7 +47,7 @@ test('security settings page renders without two factor when feature is disabled
         ->withSession(['auth.password_confirmed_at' => time()])
         ->get(route('security.edit'))
         ->assertOk()
-        ->assertSee('Update password')
+        ->assertSee('Save password')
         ->assertDontSee('Two-factor authentication');
 });
 

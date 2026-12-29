@@ -1,7 +1,7 @@
 {{-- The heading at the top of a page. Buttons placed inside it appear on the right. --}}
 @props(['title', 'description' => null])
 
-<header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+<header class="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
     <div>
         <h1 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{{ $title }}</h1>
         @if ($description)

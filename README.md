@@ -58,9 +58,19 @@ php artisan serve
 
 Open http://localhost:8000.
 
-### Email, for "Forgot password"
+### Email
 
-Without email settings, Laravel writes each email to `storage/logs/laravel.log` instead of sending it. To send real email, put the details of your email service in `.env`:
+Email is used for "Forgot password" and to send new staff their login details. Without email settings, "Forgot password" writes its email to `storage/logs/laravel.log`, and the admin sees a new person's temporary password on the screen instead.
+
+To send real email with [Resend](https://resend.com), which also works on hosts that block SMTP:
+
+```
+MAIL_MAILER=resend
+RESEND_API_KEY=your-api-key
+MAIL_FROM_ADDRESS=no-reply@your-verified-domain.com
+```
+
+Or use any mail server:
 
 ```
 MAIL_MAILER=smtp
@@ -126,6 +136,7 @@ The status of an activity on a day is not stored anywhere. It is worked out from
 - **Updates are only ever added.** The app never changes or deletes one. If Ama marks an activity pending and Kofi later marks it done, both stay. This gives accountability, honest reports and a clear handover.
 - **Activities are shared, not assigned.** Work passes between shifts, so it must not wait for one person to come back.
 - **Pending work never disappears.** It is carried to the next day, however old it is. If an admin switches off an activity that is still pending, it stays on the board, marked "Switched off", until someone finishes it.
+- **Only you know your password.** A new person gets a temporary password by email. It works for 3 days, and they must choose their own before they can open any page. So an update really comes from the person whose name is on it.
 - **Nothing with history is deleted.** Activities and staff are switched off instead, so old reports stay complete.
 - **Only admins change names.** The name shows who did the work, so staff can change only their own phone number.
 - **The app warns before a mistake.** A page left open overnight moves to the new day before it saves. If a colleague updated the same activity while the form was open, the app says so first.

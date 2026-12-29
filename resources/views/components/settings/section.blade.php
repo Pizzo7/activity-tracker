@@ -1,11 +1,16 @@
-{{-- One part of a settings page: what it is on the left, and a white box to work in on the right. --}}
-@props(['title', 'description'])
+{{-- One part of a settings page: a white box with a heading. A button in the "action" slot sits beside the heading. --}}
+@props(['title', 'description', 'action' => null])
 
-<div class="settings-section grid gap-x-10 gap-y-4 py-8 lg:grid-cols-[17rem_minmax(0,1fr)]">
-    <div>
-        <h2 class="font-semibold text-zinc-900 dark:text-white">{{ $title }}</h2>
-        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">{{ $description }}</p>
+<x-panel>
+    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <div class="min-w-0 flex-1 basis-64">
+            <h2 class="text-xl font-bold text-zinc-900 dark:text-white">{{ $title }}</h2>
+            <p class="mt-0.5 text-sm text-zinc-600 dark:text-zinc-300">{{ $description }}</p>
+        </div>
+        {{ $action }}
     </div>
 
-    <x-panel>{{ $slot }}</x-panel>
-</div>
+    @if ($slot->hasActualContent())
+        <div class="mt-5 border-t border-zinc-200 pt-5 dark:border-zinc-700">{{ $slot }}</div>
+    @endif
+</x-panel>

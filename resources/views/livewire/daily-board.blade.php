@@ -144,7 +144,7 @@
                 @endforeach
             </flux:radio.group>
 
-            <flux:textarea wire:model="remark" label="Remark (needed if pending)" rows="3" />
+            <flux:textarea wire:model="remark" label="Remark (needed if pending)" placeholder="What did you find? If it is pending, what is left to do and why?" rows="3" />
 
             <div class="flex justify-end gap-2">
                 <flux:button type="button" variant="ghost" wire:click="$set('showForm', false)">Cancel</flux:button>

@@ -84,13 +84,13 @@ class Security extends Component
             throw $e;
         }
 
-        Auth::user()->update([
-            'password' => $validated['password'],
-        ]);
+        $user = Auth::user();
+        $user->useOwnPassword($validated['password']);
+        $user->save();
 
         $this->reset('current_password', 'password', 'password_confirmation');
 
-        Flux::toast(variant: 'success', text: __('Password updated.'));
+        Flux::toast(variant: 'success', heading: 'Password changed', text: 'You are logged out on your other devices.');
     }
 
     /**
@@ -160,6 +160,8 @@ class Security extends Component
         $this->closeModal();
 
         $this->twoFactorEnabled = true;
+
+        Flux::toast(variant: 'success', heading: 'Two-factor authentication is on', text: 'Now save your recovery codes in a safe place.');
     }
 
     /**
@@ -180,6 +182,8 @@ class Security extends Component
         $disableTwoFactorAuthentication(auth()->user());
 
         $this->twoFactorEnabled = false;
+
+        Flux::toast(variant: 'success', heading: 'Two-factor authentication is off', text: 'You need only your password to log in.');
     }
 
     /**

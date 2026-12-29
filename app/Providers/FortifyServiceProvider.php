@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Middleware\EnsurePasswordIsOwn;
 use App\Http\Responses\LoginResponse;
 use App\Http\Responses\LogoutResponse;
 use App\Http\Responses\PasswordResetLinkResponse;
@@ -42,11 +43,12 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
-     * Require a recent password confirmation for Livewire requests from pages that require one.
+     * Check the password rules again for every Livewire request, not only when the page opens.
      */
     private function configurePasswordConfirmation(): void
     {
         Livewire::addPersistentMiddleware([
+            EnsurePasswordIsOwn::class,
             RequirePassword::class,
         ]);
     }

@@ -104,16 +104,16 @@ class ManageActivities extends Component
         if ($this->activityId === null) {
             Activity::create([...$details, 'created_by' => Auth::id()]);
             $this->recordChange("Added \"{$this->title}\"");
-            $message = 'Activity added.';
+            $heading = 'Activity added';
         } else {
             $this->change(Activity::findOrFail($this->activityId), $details);
-            $message = 'Activity updated.';
+            $heading = 'Changes saved';
         }
 
         $this->showForm = false;
 
         $this->dispatch('activities-changed');
-        Flux::toast(variant: 'success', text: $message);
+        Flux::toast(variant: 'success', heading: $heading, text: "\"{$this->title}\" is ".($this->activityId === null ? 'now on the daily board.' : 'up to date.'));
     }
 
     /**
@@ -132,10 +132,10 @@ class ManageActivities extends Component
         $this->recordChange(($activity->is_active ? 'Switched on' : 'Switched off')." \"{$activity->title}\"");
 
         $this->dispatch('activities-changed');
-        Flux::toast(variant: 'success', text: match (true) {
-            $activity->is_active => 'Activity switched on.',
-            $activity->latestUpdate?->status === ActivityStatus::Pending => 'Activity switched off. It stays on the daily board until its pending work is done.',
-            default => 'Activity switched off.',
+        Flux::toast(variant: 'success', heading: $activity->is_active ? 'Activity switched on' : 'Activity switched off', text: match (true) {
+            $activity->is_active => "\"{$activity->title}\" is on the daily board again.",
+            $activity->latestUpdate?->status === ActivityStatus::Pending => "\"{$activity->title}\" stays on the daily board until its pending work is done.",
+            default => "\"{$activity->title}\" has left the daily board. Its history is kept.",
         });
     }
 

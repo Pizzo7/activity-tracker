@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -191,7 +192,7 @@ class DailyBoard extends Component
         $this->showForm = false;
         $this->dispatch('activities-changed');
 
-        Flux::toast(variant: 'success', text: 'Update saved.');
+        Flux::toast(variant: 'success', heading: 'Update saved', text: "{$activity->title} is now marked ".Str::lower(ActivityStatus::from($this->status)->label()).'.');
     }
 
     /**

@@ -38,7 +38,7 @@ test('a new site starts with one admin, who then creates everything else in the 
 
     Livewire::test(ManageStaff::class)->call('create')
         ->set('name', 'Ama Owusu')->set('email', 'ama@company.test')->set('staffId', 'AS-0002')
-        ->set('phone', '020 000 0002')->set('jobTitle', 'Analyst')->set('password', 'Her-first-word-8')
+        ->set('phone', '020 000 0002')->set('jobTitle', 'Analyst')
         ->call('save')->assertHasNoErrors();
     Livewire::test(ManageActivities::class)->call('create')->set('title', 'Check SMS count')->call('save')->assertHasNoErrors();
 

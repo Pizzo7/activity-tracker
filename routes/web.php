@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Activities\ManageActivities;
+use App\Livewire\Auth\ChoosePassword;
 use App\Livewire\DailyBoard;
 use App\Livewire\Dashboard;
 use App\Livewire\Reports\ActivityReport;
@@ -10,7 +11,12 @@ use Illuminate\Support\Facades\Route;
 // No public home page: go to the dashboard. Guests are sent on to the login page.
 Route::redirect('/', '/dashboard')->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+// The only page that someone with a temporary password can open.
+Route::livewire('choose-password', ChoosePassword::class)
+    ->middleware('auth')
+    ->name('password.choose');
+
+Route::middleware(['auth', 'verified', 'own-password'])->group(function () {
     // The first page everyone sees after logging in: a summary of today and the last week.
     Route::livewire('dashboard', Dashboard::class)->name('dashboard');
 

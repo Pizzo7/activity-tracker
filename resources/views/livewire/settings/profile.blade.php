@@ -2,40 +2,41 @@
     $user = auth()->user();
 @endphp
 
-<x-settings.layout>
-    {{-- Who you are, as your colleagues see you --}}
-    <div class="flex items-center gap-5 py-8">
-        <span class="top-bar-initials size-16! text-xl!" aria-hidden="true">{{ $user->initials() }}</span>
-        <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xl font-bold text-zinc-900 dark:text-white">
-                {{ $user->name }}
-                <flux:badge size="sm" color="green">{{ \App\Models\User::ROLES[$user->role] }}</flux:badge>
-            </div>
-            <p class="mt-0.5 break-words text-zinc-600 dark:text-zinc-300">{{ $user->job_title ?? $user->email }}</p>
-        </div>
+<section class="mx-auto w-full max-w-6xl">
+    <x-page-header title="Profile" description="Your phone number and your work details." />
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        <x-settings.section title="Phone number" description="Colleagues see it next to your updates, so they can call you at handover.">
+            <form wire:submit="save">
+                <flux:field>
+                    <flux:label class="sr-only">Phone number</flux:label>
+                    <div class="flex gap-3">
+                        <flux:input wire:model="phone" icon="phone" placeholder="For example, 024 123 4567" type="tel" required autocomplete="tel" class="max-w-xs" />
+                        <flux:button variant="primary" type="submit">Save</flux:button>
+                    </div>
+                    <flux:error name="phone" />
+                </flux:field>
+            </form>
+        </x-settings.section>
+
+        <x-settings.section
+            title="Work details"
+            :description="$user->isAdmin() ? 'You can change these on the Staff page.' : 'Something wrong? An admin can change these for you.'"
+        >
+            @if ($user->isAdmin())
+                <x-slot:action>
+                    <flux:button size="sm" :href="route('staff.index')" wire:navigate>Open Staff</flux:button>
+                </x-slot:action>
+            @endif
+
+            <dl class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+                @foreach (['Full name' => $user->name, 'Email address' => $user->email, 'Staff ID' => $user->staff_id, 'Job title' => $user->job_title] as $label => $value)
+                    <div class="min-w-0">
+                        <dt class="text-sm text-zinc-600 dark:text-zinc-300">{{ $label }}</dt>
+                        <dd class="mt-0.5 font-medium break-words text-zinc-900 dark:text-white">{{ $value ?? 'Not set' }}</dd>
+                    </div>
+                @endforeach
+            </dl>
+        </x-settings.section>
     </div>
-
-    <x-settings.section title="Your phone number" description="Colleagues see it next to every update you make, so they can call you at handover.">
-        <form wire:submit="save" class="space-y-6">
-            <flux:input wire:model="phone" label="Phone" icon="phone" type="tel" required autocomplete="tel" class="max-w-sm" />
-
-            <div class="flex justify-end">
-                <flux:button variant="primary" type="submit">Save phone number</flux:button>
-            </div>
-        </form>
-    </x-settings.section>
-
-    <x-settings.section title="Work details" description="Only an admin can change these. Ask one if something is wrong.">
-        <dl class="divide-y divide-zinc-200 dark:divide-zinc-700">
-            @foreach (['Full name' => $user->name, 'Email address' => $user->email, 'Staff ID' => $user->staff_id, 'Job title' => $user->job_title] as $label => $value)
-                <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-0.5 py-3 first:pt-0 last:pb-0">
-                    <dt class="text-sm text-zinc-600 dark:text-zinc-300">{{ $label }}</dt>
-                    <dd class="flex items-center gap-2 font-medium break-words text-zinc-900 dark:text-white">
-                        {{ $value ?? 'Not set' }}
-                        <flux:icon.lock-closed variant="micro" class="text-zinc-400" />
-                    </dd>
-                </div>
-            @endforeach
-        </dl>
-    </x-settings.section>
-</x-settings.layout>
+</section>

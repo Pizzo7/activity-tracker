@@ -8,9 +8,11 @@ use App\Models\Activity;
 use App\Models\ActivityUpdate;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -222,6 +224,9 @@ class ActivityReport extends Component
         if ($this->dateProblem() !== null) {
             return null;
         }
+
+        $count = $this->totals()['updates'];
+        Flux::toast(variant: 'success', heading: 'Report ready', text: number_format($count).' '.Str::plural('update', $count).' in your download. It opens in Excel.');
 
         return response()->streamDownload(function () {
             $file = fopen('php://output', 'w');

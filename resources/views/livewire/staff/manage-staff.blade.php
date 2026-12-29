@@ -59,11 +59,11 @@
             <flux:heading size="lg">{{ $userId === null ? 'Add person' : 'Edit person' }}</flux:heading>
 
             <div class="grid items-start gap-5 sm:grid-cols-2">
-                <flux:input wire:model="name" label="Full name" required />
-                <flux:input wire:model="email" label="Email address" type="email" autocomplete="off" required />
-                <flux:input wire:model="staffId" label="Staff ID" required />
-                <flux:input wire:model="phone" label="Phone" type="tel" required />
-                <flux:input wire:model="jobTitle" label="Job title" required />
+                <flux:input wire:model="name" label="Full name" placeholder="For example, Esi Addo" required />
+                <flux:input wire:model="email" label="Email address" placeholder="name@company.com" type="email" autocomplete="off" required />
+                <flux:input wire:model="staffId" label="Staff ID" placeholder="For example, AS-0004" required />
+                <flux:input wire:model="phone" label="Phone" placeholder="For example, 024 123 4567" type="tel" required />
+                <flux:input wire:model="jobTitle" label="Job title" placeholder="For example, Support Analyst" required />
                 <flux:select wire:model="role" label="Role" :disabled="$userId === auth()->id()">
                     @foreach (\App\Models\User::ROLES as $value => $label)
                         <flux:select.option value="{{ $value }}">{{ $label }}</flux:select.option>
@@ -71,19 +71,36 @@
                 </flux:select>
             </div>
 
-            <flux:input
-                wire:model="password"
-                :label="$userId === null ? 'First password' : 'New password (leave empty to keep the old one)'"
-                type="password"
-                autocomplete="new-password"
-                viewable
-                :required="$userId === null"
-            />
+            @if ($userId === null)
+                <p class="text-sm text-zinc-600 dark:text-zinc-300">We email this person a temporary password. They choose their own when they first sign in.</p>
+            @elseif ($userId !== auth()->id())
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-5 dark:border-zinc-700">
+                    <p class="text-sm text-zinc-600 dark:text-zinc-300">Can this person not sign in?</p>
+                    <flux:button type="button" size="sm" wire:click="resetPassword({{ $userId }})" wire:confirm="Send a new temporary password? The old password stops working at once.">Send a new password</flux:button>
+                </div>
+            @endif
 
             <div class="flex justify-end gap-2">
                 <flux:button type="button" variant="ghost" wire:click="$set('showForm', false)">Cancel</flux:button>
                 <flux:button type="submit" variant="primary">Save person</flux:button>
             </div>
         </form>
+    </flux:modal>
+
+    {{-- Opens only when the email could not be sent. Closing it removes the password from the page. --}}
+    <flux:modal wire:model.self="showTemporaryPassword" wire:close="closeTemporaryPassword" class="w-full max-w-md">
+        <div class="space-y-5">
+            <flux:heading size="lg">Give these details to the person</flux:heading>
+            <p class="text-sm text-zinc-600 dark:text-zinc-300">We could not send the email, so pass these on yourself. You can see this password only once.</p>
+
+            <flux:input label="Email address" :value="$temporaryPasswordEmail" readonly copyable />
+            <flux:input label="Temporary password" :value="$temporaryPassword" readonly copyable />
+
+            <p class="text-sm text-zinc-600 dark:text-zinc-300">It works for {{ \App\Models\User::TEMPORARY_PASSWORD_DAYS }} days. They choose their own password when they sign in.</p>
+
+            <div class="flex justify-end">
+                <flux:button variant="primary" wire:click="closeTemporaryPassword">Done</flux:button>
+            </div>
+        </div>
     </flux:modal>
 </section>

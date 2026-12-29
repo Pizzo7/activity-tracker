@@ -3,6 +3,7 @@
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\EndIdleSession;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsurePasswordIsOwn;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Changing a password logs the person out everywhere else.
         $middleware->authenticateSessions();
+
+        // A short name for the routes.
+        $middleware->alias(['own-password' => EnsurePasswordIsOwn::class]);
 
         $middleware->web(append: [EnsureAccountIsActive::class, EndIdleSession::class, AddSecurityHeaders::class]);
     })

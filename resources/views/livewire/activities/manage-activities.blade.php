@@ -57,9 +57,9 @@
         <form wire:submit="save" class="space-y-6">
             <flux:heading size="lg">{{ $activityId === null ? 'Add activity' : 'Edit activity' }}</flux:heading>
 
-            <flux:input wire:model="title" label="Title" maxlength="150" required />
+            <flux:input wire:model="title" label="Title" placeholder="For example, Check SMS gateway connectivity" maxlength="150" required />
 
-            <flux:textarea wire:model="description" label="What to do (optional)" rows="4" />
+            <flux:textarea wire:model="description" label="What to do (optional)" placeholder="For example, confirm that the gateway responds and note any timeouts." rows="4" />
 
             <div class="flex justify-end gap-2">
                 <flux:button type="button" variant="ghost" wire:click="$set('showForm', false)">Cancel</flux:button>

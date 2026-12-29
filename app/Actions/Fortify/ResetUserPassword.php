@@ -22,8 +22,7 @@ class ResetUserPassword implements ResetsUserPasswords
             'password' => $this->passwordRules(),
         ])->validate();
 
-        $user->forceFill([
-            'password' => $input['password'],
-        ])->save();
+        $user->useOwnPassword($input['password']);
+        $user->save();
     }
 }

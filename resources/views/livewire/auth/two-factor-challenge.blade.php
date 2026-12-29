@@ -65,6 +65,8 @@
                             <flux:input
                                 type="text"
                                 name="recovery_code"
+                                aria-label="Recovery code"
+                                placeholder="Paste one of your recovery codes"
                                 x-ref="recovery_code"
                                 x-bind:required="showRecoveryInput"
                                 autocomplete="one-time-code"

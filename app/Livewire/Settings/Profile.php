@@ -36,6 +36,6 @@ class Profile extends Component
 
         Auth::user()->update($details);
 
-        Flux::toast(variant: 'success', text: 'Phone number saved.');
+        Flux::toast(variant: 'success', heading: 'Phone number saved', text: "Colleagues now see {$this->phone} next to your updates.");
     }
 }

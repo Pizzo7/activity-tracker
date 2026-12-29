@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -14,6 +15,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use SensitiveParameter;
 
 /**
  * @property int $id
@@ -26,6 +28,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property bool $is_active
  * @property CarbonInterface|null $email_verified_at
  * @property string $password
+ * @property CarbonInterface|null $temporary_password_until
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -53,6 +56,9 @@ class User extends Authenticatable implements MustVerifyEmail
         self::ROLE_ADMIN => 'Admin',
     ];
 
+    // How long a temporary password works.
+    public const TEMPORARY_PASSWORD_DAYS = 3;
+
     /**
      * A new person starts as support staff who can log in.
      *
@@ -74,6 +80,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'temporary_password_until' => 'datetime',
         ];
     }
 
@@ -93,6 +100,46 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
+    }
+
+    /**
+     * Give this person a new temporary password, and return it so it can be sent to them.
+     * It has no symbols, so it is easy to copy from an email.
+     */
+    public function useTemporaryPassword(): string
+    {
+        $password = Str::password(14, symbols: false);
+
+        $this->password = $password;
+        $this->temporary_password_until = now()->addDays(self::TEMPORARY_PASSWORD_DAYS);
+
+        return $password;
+    }
+
+    /**
+     * Save a password that the person chose themselves.
+     */
+    public function useOwnPassword(string $password): void
+    {
+        $this->password = $password;
+        $this->temporary_password_until = null;
+    }
+
+    /**
+     * Does this person still have to choose their own password?
+     */
+    public function hasTemporaryPassword(): bool
+    {
+        return $this->temporary_password_until !== null;
+    }
+
+    /**
+     * Send the "Forgot password" email after the page has answered. The answer then takes the
+     * same time for every email address, so nobody can use it to find out who works here.
+     */
+    public function sendPasswordResetNotification(#[SensitiveParameter] $token): void
+    {
+        defer(fn () => $this->notify(new ResetPassword($token)));
     }
 
     /**

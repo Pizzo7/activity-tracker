@@ -1,69 +1,44 @@
-<div>
-    <x-settings.layout>
-        <x-settings.section title="Update password" description="Use a long password that you do not use anywhere else.">
-            <form method="POST" wire:submit="updatePassword" class="space-y-6">
-                <flux:input
-                    wire:model="current_password"
-                    :label="__('Current password')"
-                    type="password"
-                    required
-                    autocomplete="current-password"
-                    viewable
-                />
-                <flux:input
-                    wire:model="password"
-                    :label="__('New password')"
-                    type="password"
-                    required
-                    autocomplete="new-password"
-                    passwordrules="{{ \Illuminate\Validation\Rules\Password::defaults()->toPasswordRulesString() }}"
-                    viewable
-                />
-                <flux:input
-                    wire:model="password_confirmation"
-                    :label="__('Confirm password')"
-                    type="password"
-                    required
-                    autocomplete="new-password"
-                    passwordrules="{{ \Illuminate\Validation\Rules\Password::defaults()->toPasswordRulesString() }}"
-                    viewable
-                />
+@php($passwordRules = \Illuminate\Validation\Rules\Password::defaults()->toPasswordRulesString())
 
-                <div class="flex justify-end">
+<section class="mx-auto w-full max-w-6xl">
+    <x-page-header title="Security" description="Your password and how you log in." />
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        <x-settings.section title="Password" :description="app()->isProduction() ? 'At least 12 characters, with capital and small letters, a number and a symbol.' : 'Use a long password that you do not use anywhere else.'">
+            <form wire:submit="updatePassword" class="space-y-5">
+                <flux:input wire:model="current_password" label="Current password" placeholder="The password you use now" type="password" required autocomplete="current-password" viewable />
+                <flux:input wire:model="password" label="New password" placeholder="Type a new password" type="password" required autocomplete="new-password" :passwordrules="$passwordRules" viewable />
+                <flux:input wire:model="password_confirmation" label="New password again" placeholder="Type the new password again" type="password" required autocomplete="new-password" :passwordrules="$passwordRules" viewable />
+
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <p class="text-sm text-zinc-600 dark:text-zinc-300">Saving it logs you out on your other devices.</p>
                     <flux:button variant="primary" type="submit" data-test="update-password-button">Save password</flux:button>
                 </div>
             </form>
         </x-settings.section>
 
         @if ($canManageTwoFactor)
-            <x-settings.section title="Two-factor authentication" description="Ask for a code from your phone when you log in, as well as your password.">
-                <div wire:cloak>
-                    <div class="flex flex-wrap items-center justify-between gap-4">
-                        <div class="flex items-center gap-3">
-                            <span @class(['grid size-10 shrink-0 place-items-center rounded-lg', 'bg-done/10 text-done' => $twoFactorEnabled, 'bg-zinc-100 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-200' => ! $twoFactorEnabled])>
-                                <flux:icon.device-phone-mobile class="size-5.5" />
-                            </span>
-                            <div>
-                                <p class="font-semibold text-zinc-900 dark:text-white">{{ $twoFactorEnabled ? 'On' : 'Off' }}</p>
-                                <p class="text-sm text-zinc-600 dark:text-zinc-300">
-                                    {{ $twoFactorEnabled ? 'You need your password and a code to log in.' : 'You need only your password to log in.' }}
-                                </p>
-                            </div>
-                        </div>
-
-                        @if ($twoFactorEnabled)
-                            <flux:button variant="danger" wire:click="disable">Disable 2FA</flux:button>
-                        @else
-                            <flux:button variant="primary" wire:click="enable">Enable 2FA</flux:button>
-                        @endif
-                    </div>
-
+            <x-settings.section
+                title="Two-factor authentication"
+                :description="$twoFactorEnabled ? 'On. You need your password and a code from your phone to log in.' : 'Off. Turn it on to also ask for a code from your phone when you log in.'"
+            >
+                <x-slot:action>
                     @if ($twoFactorEnabled)
-                        <div class="mt-6">
-                            <livewire:settings.two-factor.recovery-codes :$requiresConfirmation />
-                        </div>
+                        <flux:button variant="danger" wire:click="disable">Disable 2FA</flux:button>
+                    @else
+                        <flux:button wire:click="enable">Enable 2FA</flux:button>
                     @endif
-                </div>
+                </x-slot:action>
+
+                @if ($twoFactorEnabled)
+                    <livewire:settings.two-factor.recovery-codes :$requiresConfirmation />
+                @else
+                    <ol class="list-decimal space-y-2 ps-5 text-sm text-zinc-600 dark:text-zinc-300">
+                        <li>Install an authenticator app on your phone, such as Google Authenticator.</li>
+                        <li>Click "Enable 2FA" and scan the picture with the app.</li>
+                        <li>When you log in, type the 6 numbers that the app shows.</li>
+                    </ol>
+                @endif
             </x-settings.section>
         @endif
 
@@ -226,5 +201,5 @@
                 </div>
             </flux:modal>
         @endif
-    </x-settings.layout>
-</div>
+    </div>
+</section>

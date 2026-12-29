@@ -15,29 +15,7 @@ test('only admins can open the staff page', function () {
     $this->actingAs(User::factory()->create())->get(route('staff.index'))->assertForbidden();
 });
 
-test('an admin can add a person, who can then log in', function () {
-    Livewire::actingAs($this->admin)
-        ->test(ManageStaff::class)
-        ->call('create')
-        ->set('name', 'Esi Addo')
-        ->set('email', 'Esi@Example.com')
-        ->set('staffId', 'AS-0010')
-        ->set('phone', '024 000 0010')
-        ->set('jobTitle', 'Support Analyst')
-        ->set('password', 'first-password')
-        ->call('save')
-        ->assertHasNoErrors()
-        ->assertSee('Esi Addo');
-
-    auth()->logout();
-
-    $this->post(route('login.store'), ['email' => 'esi@example.com', 'password' => 'first-password']);
-
-    $this->assertAuthenticatedAs(User::firstWhere('email', 'esi@example.com'));
-    $this->get(route('dashboard'))->assertOk();
-});
-
-test('email and staff ID must be unique, and a new person needs a password', function () {
+test('email and staff ID must be unique', function () {
     User::factory()->create(['email' => 'ama@example.com', 'staff_id' => 'AS-0002']);
 
     Livewire::actingAs($this->admin)
@@ -46,10 +24,10 @@ test('email and staff ID must be unique, and a new person needs a password', fun
         ->set('email', 'ama@example.com')
         ->set('staffId', 'AS-0002')
         ->call('save')
-        ->assertHasErrors(['email' => 'unique', 'staffId' => 'unique', 'password' => 'required']);
+        ->assertHasErrors(['email' => 'unique', 'staffId' => 'unique']);
 });
 
-test('editing a person without a new password keeps the old one', function () {
+test('editing a person keeps their password', function () {
     $ama = User::factory()->create(['staff_id' => 'AS-0002', 'phone' => '024 000 0002', 'job_title' => 'Analyst']);
 
     Livewire::actingAs($this->admin)
@@ -99,11 +77,13 @@ test('changes to accounts are recorded, but never a password', function () {
     $ama = User::factory()->create(['name' => 'Ama Owusu', 'staff_id' => 'AS-2', 'phone' => '020', 'job_title' => 'Analyst']);
 
     $page = Livewire::actingAs($admin)->test(ManageStaff::class);
-    $page->call('edit', $ama->id)->set('role', 'admin')->set('phone', '021')->set('password', 'Secret-word-123')->call('save')->assertHasNoErrors();
+    $page->call('edit', $ama->id)->set('role', 'admin')->set('phone', '021')->call('save')->assertHasNoErrors();
+    $page->call('resetPassword', $ama->id);
     $page->call('toggleActive', $ama->id);
 
     expect(AdminChange::orderBy('id')->pluck('description')->all())->toBe([
-        'Changed the phone, role and password of Ama Owusu',
+        'Changed the phone and role of Ama Owusu',
+        'Made a new password for Ama Owusu',
         'Switched off Ama Owusu',
     ]);
 });
@@ -114,7 +94,7 @@ test('extra spaces around the details are removed, so a staff ID cannot be used 
     Livewire::actingAs(User::factory()->admin()->create())
         ->test(ManageStaff::class)
         ->call('create')
-        ->set('name', ' New Person ')->set('email', 'new@example.com')->set('phone', '020')->set('jobTitle', 'Analyst')->set('password', 'Password-123456')
+        ->set('name', ' New Person ')->set('email', 'new@example.com')->set('phone', '020')->set('jobTitle', 'Analyst')
         ->set('staffId', ' AS-0002 ')
         ->call('save')
         ->assertHasErrors('staffId')

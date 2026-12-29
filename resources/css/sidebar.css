@@ -4,6 +4,9 @@
 .sidebar {
     gap: 1.5rem;
     padding: 1.125rem 0.625rem 0.625rem;
+    /* If it still has to scroll, the bar is thin and does not stand out. */
+    scrollbar-color: rgb(255 255 255 / 0.3) transparent;
+    scrollbar-width: thin;
     background:
         radial-gradient(120% 38% at 0% 100%, rgb(61 220 132 / 0.28), transparent 70%),
         radial-gradient(90% 26% at 100% 0%, rgb(61 220 132 / 0.22), transparent 70%),
@@ -65,7 +68,32 @@
     font-weight: 700;
 }
 
-/* Settings and Log out sit at the bottom, away from the daily work. */
+/* Settings drops open. Its arrow turns, and its pages sit a little to the right with a thin line. */
+.sidebar .sidebar-group > svg:last-child {
+    width: 1rem;
+    height: 1rem;
+    transition: rotate 150ms ease-out;
+}
+
+.sidebar .sidebar-group[aria-expanded='true'] > svg:last-child {
+    rotate: 180deg;
+}
+
+.sidebar-group-pages[x-cloak] {
+    display: none;
+}
+
+.sidebar-group-pages {
+    margin-inline-start: 1.25rem;
+    padding-inline-start: 0.5rem;
+    border-inline-start: 1px solid rgb(255 255 255 / 0.25);
+}
+
+.sidebar .sidebar-group-pages [data-flux-sidebar-item] {
+    height: 2.25rem;
+}
+
+/* Log out sits at the bottom, away from the daily work. */
 .sidebar-bottom {
     padding-top: 0.5rem;
     border-top: 1px solid rgb(255 255 255 / 0.18);
@@ -101,14 +129,38 @@
         display: none;
     }
 
+    .sidebar[data-flux-sidebar-collapsed-desktop] .sidebar-group-pages {
+        margin-inline-start: 0;
+        padding-inline-start: 0;
+        border: 0;
+    }
+
     .sidebar[data-flux-sidebar-collapsed-desktop] [data-flux-sidebar-item] {
         width: 100%;
         padding-inline: 0;
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* On a short screen the rows sit closer together, so the whole menu fits with Settings open. */
+@media (max-height: 44rem) {
     .sidebar {
+        gap: 0.75rem;
+        padding-top: 0.75rem;
+    }
+
+    .sidebar [data-flux-sidebar-item] {
+        height: 2.25rem;
+        margin-block: 0.125rem;
+    }
+
+    .sidebar .sidebar-group-pages [data-flux-sidebar-item] {
+        height: 2rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar,
+    .sidebar .sidebar-group svg {
         transition: none;
     }
 }

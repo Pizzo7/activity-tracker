@@ -5,17 +5,18 @@ namespace App\Livewire\Staff;
 use App\Concerns\ProfileValidationRules;
 use App\Concerns\RecordsAdminChanges;
 use App\Models\User;
+use App\Notifications\TemporaryPassword;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Throwable;
 
 /**
  * The page where an admin looks after staff accounts:
@@ -30,7 +31,7 @@ class ManageStaff extends Component
     // The columns an admin can change, with the words for the list of changes.
     private const COLUMNS = [
         'name' => 'name', 'email' => 'email', 'staff_id' => 'staff ID', 'phone' => 'phone',
-        'job_title' => 'job title', 'role' => 'role', 'password' => 'password',
+        'job_title' => 'job title', 'role' => 'role',
     ];
 
     // Is the add/edit window open?
@@ -53,7 +54,14 @@ class ManageStaff extends Component
 
     public string $role = User::ROLE_SUPPORT;
 
-    public string $password = '';
+    // Shown to the admin only when the email could not be sent, so they can pass it on themselves.
+    #[Locked]
+    public ?string $temporaryPassword = null;
+
+    #[Locked]
+    public string $temporaryPasswordEmail = '';
+
+    public bool $showTemporaryPassword = false;
 
     /**
      * Runs before every action on this page. Anyone who is not an admin is stopped here.
@@ -79,7 +87,7 @@ class ManageStaff extends Component
      */
     public function create(): void
     {
-        $this->reset('userId', 'name', 'email', 'staffId', 'phone', 'jobTitle', 'role', 'password');
+        $this->reset('userId', 'name', 'email', 'staffId', 'phone', 'jobTitle', 'role');
         $this->resetValidation();
         $this->showForm = true;
     }
@@ -98,7 +106,6 @@ class ManageStaff extends Component
         $this->phone = $user->phone ?? '';
         $this->jobTitle = $user->job_title ?? '';
         $this->role = $user->role;
-        $this->password = '';
         $this->resetValidation();
         $this->showForm = true;
     }
@@ -127,11 +134,6 @@ class ManageStaff extends Component
             'job_title' => $this->jobTitle,
         ]);
 
-        // An empty password box means "keep the old password".
-        if ($this->password !== '') {
-            $user->password = $this->password;
-        }
-
         // Admins cannot change their own role, so there is always at least one admin.
         if (! $user->is(Auth::user())) {
             $user->role = $this->role;
@@ -140,17 +142,43 @@ class ManageStaff extends Component
         // The admin has checked the address, so there is no email to confirm.
         $user->email_verified_at ??= now();
 
+        // A new person starts with a temporary password. An admin never chooses or knows the final one.
+        $password = $user->exists ? null : $user->useTemporaryPassword();
+
         $user->save();
         $this->recordPerson($user);
+        $this->showForm = false;
 
-        // An admin who edits their own account keeps this login, even with a new password.
-        if ($user->is(Auth::user())) {
-            Auth::setUser($user);
+        if ($password === null) {
+            Flux::toast(variant: 'success', heading: 'Changes saved', text: "The details of {$user->name} are up to date.");
+        } else {
+            $this->sendPassword($user, $password, isNewAccount: true);
         }
+    }
 
-        $this->reset('showForm', 'password');
+    /**
+     * Make a new temporary password for a person. The old one stops working at once.
+     */
+    public function resetPassword(int $id): void
+    {
+        $user = User::findOrFail($id);
 
-        Flux::toast(variant: 'success', text: "{$user->name} saved.");
+        abort_if($user->is(Auth::user()), 403, 'Change your own password in Settings.');
+
+        $password = $user->useTemporaryPassword();
+        $user->save();
+        $this->recordChange("Made a new password for {$user->name}");
+        $this->showForm = false;
+
+        $this->sendPassword($user, $password, isNewAccount: false);
+    }
+
+    /**
+     * Forget the temporary password as soon as the admin closes the window.
+     */
+    public function closeTemporaryPassword(): void
+    {
+        $this->reset('temporaryPassword', 'temporaryPasswordEmail', 'showTemporaryPassword');
     }
 
     /**
@@ -168,13 +196,37 @@ class ManageStaff extends Component
 
         Flux::toast(
             variant: 'success',
-            text: $user->is_active ? "{$user->name} can log in again." : "{$user->name} can no longer log in.",
+            heading: $user->is_active ? 'Login switched on' : 'Login switched off',
+            text: $user->is_active ? "{$user->name} can log in again." : "{$user->name} can no longer log in. Their history is kept.",
         );
     }
 
     protected function area(): string
     {
         return 'staff';
+    }
+
+    /**
+     * Email the login details. When that is not possible, show them to the admin instead,
+     * so a problem with the email never leaves someone without a way in.
+     */
+    private function sendPassword(User $user, string $password, bool $isNewAccount): void
+    {
+        // "log" writes emails to a file and sends nothing. A password must not end up in there.
+        if (config('mail.default') !== 'log') {
+            try {
+                $user->notify(new TemporaryPassword($password, $isNewAccount));
+                Flux::toast(variant: 'success', heading: $isNewAccount ? 'Person added' : 'New password sent', text: "We emailed the login details to {$user->email}.");
+
+                return;
+            } catch (Throwable $problem) {
+                report($problem);
+            }
+        }
+
+        $this->temporaryPassword = $password;
+        $this->temporaryPasswordEmail = $user->email;
+        $this->showTemporaryPassword = true;
     }
 
     /**
@@ -208,8 +260,6 @@ class ManageStaff extends Component
             'phone' => ['required', 'string', 'max:20'],
             'jobTitle' => ['required', 'string', 'max:100'],
             'role' => ['required', Rule::in(array_keys(User::ROLES))],
-            // A new person needs a first password. They can change it later in Settings.
-            'password' => $this->userId === null || $this->password !== '' ? ['required', 'string', Password::default()] : [],
         ];
     }
 }

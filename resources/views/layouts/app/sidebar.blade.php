@@ -36,15 +36,37 @@
                         Staff
                     </flux:sidebar.item>
                 @endcan
+
+                {{-- Settings drops open when you point at it. A click keeps it open or closes it, and that is how it works on a phone. --}}
+                @php($inSettings = request()->routeIs('profile.edit', 'security.edit', 'appearance.edit'))
+                <div
+                    x-data="{ hover: false, keepOpen: @js($inSettings) }"
+                    x-on:pointerenter="hover = $event.pointerType === 'mouse'"
+                    x-on:pointerleave="hover = false"
+                >
+                    <flux:sidebar.item
+                        as="button"
+                        icon="cog-6-tooth"
+                        icon:trailing="chevron-down"
+                        class="sidebar-group"
+                        aria-controls="settings-pages"
+                        x-bind:aria-expanded="hover || keepOpen"
+                        x-on:click="keepOpen = ! keepOpen; hover = false"
+                    >
+                        Settings
+                    </flux:sidebar.item>
+
+                    <div id="settings-pages" class="sidebar-group-pages" x-show="hover || keepOpen" x-collapse.duration.150ms @unless ($inSettings) x-cloak @endunless>
+                        <flux:sidebar.item icon="user" :href="route('profile.edit')" :current="request()->routeIs('profile.edit')" wire:navigate>Profile</flux:sidebar.item>
+                        <flux:sidebar.item icon="lock-closed" :href="route('security.edit')" :current="request()->routeIs('security.edit')" wire:navigate>Security</flux:sidebar.item>
+                        <flux:sidebar.item icon="sun" :href="route('appearance.edit')" :current="request()->routeIs('appearance.edit')" wire:navigate>Appearance</flux:sidebar.item>
+                    </div>
+                </div>
             </flux:sidebar.nav>
 
             <flux:spacer />
 
             <div class="sidebar-bottom">
-                <flux:sidebar.item icon="cog-6-tooth" :href="route('profile.edit')" :current="request()->routeIs('profile.edit', 'security.edit', 'appearance.edit')" wire:navigate>
-                    Settings
-                </flux:sidebar.item>
-
                 <x-logout-form>
                     <flux:sidebar.item as="button" type="submit" icon="arrow-right-start-on-rectangle" data-test="logout-button">
                         Log out
@@ -65,10 +87,15 @@
         {{ $slot }}
 
         @persist('toast')
-            <flux:toast.group>
+            <flux:toast.group position="top end">
                 <flux:toast />
             </flux:toast.group>
         @endpersist
+
+        {{-- A success message from the page before this one --}}
+        @session('success')
+            <div x-data x-init="setTimeout(() => $flux.toast({ variant: 'success', ...@js($value) }), 300)"></div>
+        @endsession
 
         <x-page-loader />
 

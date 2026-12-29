@@ -3,6 +3,7 @@
 namespace App\Livewire\Settings\TwoFactor;
 
 use Exception;
+use Flux\Flux;
 use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -29,6 +30,8 @@ class RecoveryCodes extends Component
         $generateNewRecoveryCodes(auth()->user());
 
         $this->loadRecoveryCodes();
+
+        Flux::toast(variant: 'success', heading: 'New recovery codes made', text: 'Your old codes no longer work.');
     }
 
     /**

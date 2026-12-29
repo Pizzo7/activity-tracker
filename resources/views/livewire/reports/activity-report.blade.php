@@ -1,32 +1,56 @@
-<section class="mx-auto w-full max-w-6xl space-y-8">
+@php
+    // The chosen period in words, for example "23 Dec to 29 Dec 2026".
+    if ($this->dateProblem === null) {
+        [$first, $last] = [\Carbon\CarbonImmutable::parse($from), \Carbon\CarbonImmutable::parse($to)];
+
+        $title = $first->isSameDay($last)
+            ? $last->format('l j F Y')
+            : $first->format($first->isSameYear($last) ? 'j M' : 'j M Y').' to '.$last->format('j M Y');
+    }
+@endphp
+
+<section class="mx-auto w-full max-w-6xl space-y-6">
     <x-page-header title="Reports" description="Search the history of updates between any two dates.">
         <flux:button variant="primary" icon="arrow-down-tray" wire:click="export" :disabled="$this->dateProblem !== null">Download CSV</flux:button>
     </x-page-header>
 
-    {{-- Filters. The results change as soon as one of them changes. --}}
-    <x-panel class="space-y-5">
-        <div class="flex flex-wrap gap-2">
-            @foreach ($this->periods as $name => $period)
-                <flux:button
-                    size="sm"
-                    :variant="$period === ['from' => $from, 'to' => $to] ? 'primary' : 'outline'"
-                    wire:click="choosePeriod('{{ $name }}')"
-                >
-                    {{ $name }}
-                </flux:button>
-            @endforeach
+    {{-- 1. The report: the period, the filters and the updates that match --}}
+    <x-panel>
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+            <div>
+                <h2 class="text-xl font-bold text-zinc-900 dark:text-white">{{ $title ?? 'Choose a period' }}</h2>
+                @if ($this->dateProblem)
+                    <p role="alert" class="mt-0.5 text-sm font-medium text-pending-ink">{{ $this->dateProblem }}</p>
+                @else
+                    <p class="mt-0.5 text-sm text-zinc-600 dark:text-zinc-300">
+                        {{ number_format($this->totals['updates']) }} {{ Str::plural('update', $this->totals['updates']) }}:
+                        {{ number_format($this->totals['marked done']) }} done, {{ number_format($this->totals['marked pending']) }} pending,
+                        by {{ $this->totals['people'] }} {{ Str::plural('person', $this->totals['people']) }}
+                    </p>
+                @endif
+            </div>
+
+            {{-- Quick periods --}}
+            <div class="grid w-full grid-cols-2 gap-1 rounded-lg bg-zinc-100 p-1 sm:flex sm:w-auto dark:bg-zinc-700" role="group" aria-label="Quick periods">
+                @foreach ($this->periods as $name => $period)
+                    <button type="button" wire:click="choosePeriod('{{ $name }}')" aria-pressed="{{ $period === ['from' => $from, 'to' => $to] ? 'true' : 'false' }}" class="period-button">{{ $name }}</button>
+                @endforeach
+            </div>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {{-- Filters. The results change as soon as one of them changes. --}}
+        <div class="mt-5 grid grid-cols-2 gap-x-3 gap-y-4 lg:grid-cols-[1fr_1fr_1.5fr_1.1fr_1fr]">
             <flux:input type="date" label="From" wire:model.live="from" />
             <flux:input type="date" label="To" wire:model.live="to" />
 
-            <flux:select label="Activity" wire:model.live="activity">
-                <flux:select.option value="">All activities</flux:select.option>
-                @foreach ($this->activities as $option)
-                    <flux:select.option value="{{ $option->id }}">{{ $option->title }}</flux:select.option>
-                @endforeach
-            </flux:select>
+            <div class="max-lg:col-span-2">
+                <flux:select label="Activity" wire:model.live="activity">
+                    <flux:select.option value="">All activities</flux:select.option>
+                    @foreach ($this->activities as $option)
+                        <flux:select.option value="{{ $option->id }}">{{ $option->title }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            </div>
 
             <flux:select label="Person" wire:model.live="person">
                 <flux:select.option value="">Everyone</flux:select.option>
@@ -44,63 +68,46 @@
         </div>
 
         @if ($activity || $person || $status)
-            <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="clearFilters">Clear filters</flux:button>
+            <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="clearFilters" class="mt-3">Clear filters</flux:button>
+        @endif
+
+        @if ($this->dateProblem === null)
+            <div class="fades-while-loading mt-5 border-t border-zinc-200 dark:border-zinc-700">
+                {{-- One group for each day, newest first. The day opens on the daily board. --}}
+                @forelse ($this->updates->groupBy(fn ($update) => $update->work_date->toDateString()) as $date => $updates)
+                    <h3 class="-mx-2 mt-4 rounded-md bg-zinc-100 px-2 py-1.5 text-sm font-semibold dark:bg-zinc-700/60">
+                        <a href="{{ route('board', ['date' => $date]) }}" wire:navigate class="text-zinc-900 hover:underline dark:text-white">{{ $updates->first()->work_date->format('l j F Y') }}</a>
+                    </h3>
+
+                    <ul class="divide-y divide-zinc-200 dark:divide-zinc-700">
+                        @foreach ($updates as $update)
+                            <li wire:key="update-{{ $update->id }}" class="report-row">
+                                <span class="report-time">{{ $update->created_at->isSameDay($update->work_date) ? $update->created_at->format('H:i') : $update->created_at->format('j M, H:i') }}</span>
+                                <span class="report-text">
+                                    <span class="block font-medium text-zinc-900 dark:text-white">{{ $update->activity->title }}</span>
+                                    <span class="mt-0.5 block">{{ $update->remark ?? 'No remark' }}</span>
+                                </span>
+                                <span class="report-status"><x-status-badge :status="$update->status" /></span>
+                                <span class="report-person">
+                                    <span class="block font-medium text-zinc-900 dark:text-white">{{ $update->user->name }}</span>
+                                    <span class="mt-0.5 block">{{ $update->user->staff_id }}</span>
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @empty
+                    <p class="py-10 text-center text-sm text-zinc-600 dark:text-zinc-300">No updates match these filters. Try a longer period.</p>
+                @endforelse
+
+                @if ($this->updates->hasPages())
+                    <flux:pagination :paginator="$this->updates" />
+                @endif
+            </div>
         @endif
     </x-panel>
 
-    @if ($this->dateProblem)
-        <flux:text role="alert" class="font-medium text-amber-700! dark:text-amber-300!">{{ $this->dateProblem }}</flux:text>
-    @else
-        {{-- Totals --}}
-        <dl class="flex flex-wrap gap-x-10 gap-y-3 pt-2">
-            @foreach ($this->totals as $label => $number)
-                <div class="flex items-baseline gap-2">
-                    <dd class="text-2xl font-bold text-zinc-900 dark:text-white">{{ number_format($number) }}</dd>
-                    <dt class="text-zinc-600 dark:text-zinc-300">{{ $label }}</dt>
-                </div>
-            @endforeach
-        </dl>
-
-        {{-- Results --}}
-        @if ($this->updates->isEmpty())
-            <div class="rounded-xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-600">
-                <flux:text>No updates match these filters. Try a longer period.</flux:text>
-            </div>
-        @else
-            <x-panel class="fades-while-loading">
-                <flux:table :paginate="$this->updates">
-                    <flux:table.columns>
-                        <flux:table.column>Day</flux:table.column>
-                        <flux:table.column>Activity</flux:table.column>
-                        <flux:table.column>Status</flux:table.column>
-                        <flux:table.column>Remark</flux:table.column>
-                        <flux:table.column>Updated by</flux:table.column>
-                    </flux:table.columns>
-
-                    <flux:table.rows>
-                        @foreach ($this->updates as $update)
-                            <flux:table.row wire:key="update-{{ $update->id }}">
-                                <flux:table.cell class="align-top">
-                                    <a href="{{ route('board', ['date' => $update->work_date->toDateString()]) }}" wire:navigate class="font-medium text-zinc-900 underline dark:text-white">{{ $update->work_date->format('D j M Y') }}</a>
-                                    <div>{{ $update->created_at->isSameDay($update->work_date) ? $update->created_at->format('H:i') : $update->created_at->format('j M, H:i') }}</div>
-                                </flux:table.cell>
-                                <flux:table.cell class="min-w-48 whitespace-normal align-top">{{ $update->activity->title }}</flux:table.cell>
-                                <flux:table.cell class="align-top">
-                                    <x-status-badge :status="$update->status" />
-                                </flux:table.cell>
-                                <flux:table.cell class="min-w-56 whitespace-normal break-words align-top">{{ $update->remark ?? '-' }}</flux:table.cell>
-                                <flux:table.cell class="align-top">
-                                    <div class="font-medium text-zinc-900 dark:text-white">{{ $update->user->name }}</div>
-                                    <div>{{ $update->user->staff_id }}</div>
-                                </flux:table.cell>
-                            </flux:table.row>
-                        @endforeach
-                    </flux:table.rows>
-                </flux:table>
-            </x-panel>
-        @endif
-
-        {{-- What the list above cannot show: the days with no update at all --}}
+    @if ($this->dateProblem === null)
+        {{-- 2. What the list above cannot show: the days with no update at all --}}
         @if ($this->missed !== [])
             <x-panel class="fades-while-loading">
                 <h2 class="text-xl font-bold text-zinc-900 dark:text-white">Days without an update</h2>
