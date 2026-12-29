@@ -4,7 +4,7 @@
     {{-- Messages, for example after a password reset --}}
     <x-auth-session-status class="mt-4 text-center" :status="session('status')" />
 
-    <form method="POST" action="{{ route('login.store') }}" class="login-form">
+    <form method="POST" action="{{ route('login.store') }}" class="login-form" data-loading-text="Signing you in">
         @csrf
 
         <flux:input name="email" label="Email address" placeholder="Email Address" type="email" icon="envelope" icon:variant="outline" :value="old('email')" required autofocus autocomplete="email" />

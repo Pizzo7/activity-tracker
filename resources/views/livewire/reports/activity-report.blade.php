@@ -67,7 +67,7 @@
                 <flux:text>No updates match these filters. Try a longer period.</flux:text>
             </div>
         @else
-            <x-panel>
+            <x-panel class="fades-while-loading">
                 <flux:table :paginate="$this->updates">
                     <flux:table.columns>
                         <flux:table.column>Day</flux:table.column>

@@ -1,0 +1,145 @@
+/*
+ * The full-page loader, for slow requests such as signing in.
+ */
+.page-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    background: rgb(255 255 255 / 0.85);
+    backdrop-filter: blur(6px);
+    color: var(--color-done);
+    animation: loader-appear 200ms ease-out;
+}
+
+.page-loader[hidden] {
+    display: none;
+}
+
+.page-loader p {
+    color: var(--color-zinc-800);
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.dark .page-loader {
+    background: rgb(19 27 22 / 0.88);
+}
+
+.dark .page-loader p {
+    color: #ffffff;
+}
+
+.dark .page-loader-hand,
+.dark .page-loader-hand + path {
+    stroke: var(--color-zinc-900);
+}
+
+.page-loader-icon {
+    width: 6rem;
+}
+
+/* A full-length dash that slides into view looks like a tick being drawn. */
+.page-loader-tick {
+    stroke-dasharray: 1;
+    animation: loader-tick 1.8s ease-out infinite both;
+}
+
+.page-loader-tick + .page-loader-tick {
+    animation-delay: 300ms;
+}
+
+.page-loader-hand {
+    transform-origin: 76px 72px;
+    animation: loader-hand 1.8s linear infinite;
+}
+
+/*
+ * The slim line at the top, for small actions such as saving or filtering.
+ * Livewire adds "data-loading" to the thing that was clicked or changed.
+ * The board's own refresh every 30 seconds is left out, so it stays quiet.
+ */
+body:has([data-loading]:not([wire\:poll\.30s]))::before {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 90;
+    height: 4px;
+    background: linear-gradient(90deg, transparent, var(--color-done), var(--color-pending), transparent) 0 0 / 50% 100% no-repeat;
+    content: '';
+    animation: loader-line 1.1s ease-in-out 150ms infinite both;
+}
+
+/* Old results fade while the new ones are on their way. */
+.fades-while-loading {
+    transition: opacity 150ms ease-out;
+}
+
+body:has([data-loading]) .fades-while-loading {
+    opacity: 0.45;
+}
+
+/* Livewire's own line, shown when moving between pages. */
+#nprogress .bar {
+    height: 4px !important;
+    background: var(--color-done) !important;
+}
+
+#nprogress .peg {
+    display: none !important;
+}
+
+@keyframes loader-appear {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes loader-tick {
+    0% {
+        stroke-dashoffset: 1;
+    }
+
+    35%,
+    85% {
+        opacity: 1;
+        stroke-dashoffset: 0;
+    }
+
+    100% {
+        opacity: 0;
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes loader-hand {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes loader-line {
+    from {
+        background-position: -100% 0;
+    }
+
+    to {
+        background-position: 200% 0;
+    }
+}
+
+/* For people who asked for less motion: the loader still shows, but gently fades instead of moving. */
+@media (prefers-reduced-motion: reduce) {
+    .page-loader-tick,
+    .page-loader-hand {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
+
+    .page-loader-icon {
+        animation: loader-appear 1.2s ease-in-out infinite alternate;
+    }
+}

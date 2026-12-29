@@ -77,7 +77,7 @@
 
                     <flux:menu.separator />
 
-                    <form method="POST" action="{{ route('logout') }}" class="w-full">
+                    <form method="POST" action="{{ route('logout') }}" data-loading-text="Signing you out" class="w-full">
                         @csrf
                         <flux:menu.item
                             as="button"
@@ -100,6 +100,8 @@
                 <flux:toast />
             </flux:toast.group>
         @endpersist
+
+        <x-page-loader />
 
         @fluxScripts
     </body>
