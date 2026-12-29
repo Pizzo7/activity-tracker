@@ -29,6 +29,7 @@
 
     /* Green means done and is used for main buttons. Amber is only for pending work. */
     --color-done: #06843a;
+    --color-button-hover: #03602a;
     --color-pending: #e0a100;
     --color-pending-ink: #7a4d00;
 
@@ -40,6 +41,7 @@
 @layer theme {
     .dark {
         --color-done: #3ddc84;
+        --color-button-hover: #7bf0ae;
         --color-pending: #f2bd3a;
         --color-pending-ink: #f6d27a;
         --color-accent: var(--color-done);
@@ -78,41 +80,228 @@ select:focus[data-flux-control] {
 } */
 
 /*
- * The login card. Several soft shadows, from close and sharp to far and wide,
- * make it look lifted off the page, the way a real object would.
+ * The login pages: one photo behind a white card.
+ * Sizes inside the card use "em", so the whole card grows and shrinks together
+ * and always fits the screen. Its base size is set once, in .login-card.
  */
+.login-page {
+    display: flex;
+    min-height: 100dvh;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    background: #ffffff right 35% / cover no-repeat;
+}
+
 .login-card {
-    background: linear-gradient(180deg, #ffffff 0%, #f7fbf8 100%);
+    width: 100%;
+    max-width: 26rem;
+    padding: 1.9em 1.5em;
+    border-radius: 1.3em;
+    background: #ffffff;
     box-shadow:
-        inset 0 1px 0 #ffffff,
-        0 0 0 1px rgb(3 77 42 / 0.08),
-        0 2px 4px rgb(3 50 27 / 0.1),
-        0 12px 24px -6px rgb(3 50 27 / 0.2),
-        0 36px 64px -12px rgb(3 50 27 / 0.38);
+        0 0 0 1px rgb(3 77 42 / 0.05),
+        0 4px 8px rgb(3 50 27 / 0.08),
+        0 16px 32px -8px rgb(3 50 27 / 0.2),
+        0 40px 72px -16px rgb(3 50 27 / 0.35);
+    font-size: 1rem;
 }
 
-.dark .login-card {
-    background: linear-gradient(180deg, var(--color-zinc-700) 0%, var(--color-zinc-800) 30%);
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.12),
-        0 0 0 1px rgb(255 255 255 / 0.06),
-        0 12px 24px -6px rgb(0 0 0 / 0.5),
-        0 36px 64px -12px rgb(0 0 0 / 0.8);
+@media (min-width: 64rem) {
+    .login-page {
+        justify-content: flex-end;
+        padding: 1.25rem 2.1vw;
+    }
+
+    .login-card {
+        width: 37.2vw;
+        max-width: none;
+        padding: 1.95em 2.3em;
+        font-size: clamp(0.875rem, min(1.43vw, 2.5dvh), 1.75rem);
+    }
 }
 
-/* The fields look pressed in, and the button looks raised. */
-.login-card input[data-flux-control]:not(:focus) {
-    box-shadow: inset 0 2px 4px rgb(3 50 27 / 0.1);
+.login-logo {
+    width: 4.55em;
+    margin-inline: auto;
+    color: #048a3c;
 }
 
-.login-card [data-test='login-button'] {
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.3),
-        0 2px 3px rgb(3 50 27 / 0.25),
-        0 10px 18px -6px rgb(6 132 58 / 0.6);
+.login-title {
+    max-width: 18em;
+    margin: 0.65em auto 0;
+    color: #06413a;
+    font-size: 1.75em;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.16;
+    text-wrap: balance;
 }
 
-.login-card [data-test='login-button']:active {
+.login-description {
+    max-width: 19em;
+    margin: 0.6em auto 0;
+    color: #55666c;
+    font-size: 0.95em;
+    line-height: 1.35;
+    text-wrap: balance;
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+    margin-top: 1.5em;
+}
+
+/* The labels are read aloud by screen readers. On screen, the grey text inside the box does the job. */
+.login-form [data-flux-field]:has(input[data-flux-control]) > [data-flux-label] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.login-form input[data-flux-control] {
+    height: 2.8em;
+    padding-inline: 3em;
+    border: 2px solid #c4e2d4;
+    border-radius: 0.7em;
+    box-shadow: none;
+    font-size: max(1em, 16px);
+}
+
+.login-form input[data-flux-control]::placeholder {
+    color: #66757f;
+}
+
+/* The small icons at the start and the "show password" eye at the end of a field. */
+.login-form [data-flux-input] > div {
+    padding-inline: 0.85em;
+    color: #04703a;
+    font-size: inherit;
+}
+
+.login-form [data-flux-input] > div svg {
+    width: 1.25em;
+    height: 1.25em;
+}
+
+.login-form [data-flux-input] > div [data-flux-button] {
+    width: 1.8em;
+    height: 1.8em;
+    font-size: inherit;
+}
+
+.login-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5em 1em;
+    font-size: 0.95em;
+}
+
+.login-row ui-checkbox,
+.login-row [data-flux-checkbox-indicator] {
+    width: 1.2em;
+    height: 1.2em;
+    border-color: #8fc7ab;
+}
+
+.login-row [data-flux-label] {
+    color: #06413a;
+    font-size: inherit;
+}
+
+.login-link {
+    border-radius: 0.2em;
+    color: #047a35;
+    font-weight: 500;
+}
+
+.login-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.login-form [data-flux-button][type='submit'] {
+    width: 100%;
+    height: 2.8em;
+    margin-top: 0.4em;
+    border-radius: 0.7em;
+    font-size: max(1em, 16px);
+    font-weight: 600;
+}
+
+.login-form [data-flux-button][type='submit'] svg {
+    width: 1.2em;
+    height: 1.2em;
+}
+
+/* A word with a line on each side. */
+.login-divider {
+    display: flex;
+    align-items: center;
+    gap: 1em;
+    margin-top: 1.2em;
+    color: #55666c;
+    font-size: 0.95em;
+}
+
+.login-divider::before,
+.login-divider::after {
+    flex: 1;
+    height: 1px;
+    background: #bccfc8;
+    content: '';
+}
+
+.login-note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6em;
+    margin-top: 0.9em;
+    color: #55666c;
+    font-size: 0.82em;
+}
+
+.login-note svg {
+    width: 1.8em;
+    height: 1.8em;
+    color: #048a3c;
+}
+
+/*
+ * Buttons: a richer colour and a small lift on hover, then a press on click.
+ * It is the same on every page. Switched-off buttons do not react, and nothing
+ * moves for people who asked their computer for less motion.
+ */
+[data-flux-button]:not(:disabled) {
+    cursor: pointer;
+    transition: 150ms ease-out;
+    transition-property: transform, box-shadow, background-color, border-color;
+}
+
+@media (hover: hover) {
+    [data-flux-button]:not(:disabled):hover {
+        --color-accent: var(--color-button-hover);
+        border-color: var(--color-accent);
+        box-shadow: 0 8px 16px -6px rgb(3 50 27 / 0.45);
+        transform: translateY(-2px);
+    }
+}
+
+[data-flux-button]:not(:disabled):active {
+    box-shadow: none;
     transform: translateY(1px);
-    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-flux-button]:not(:disabled) {
+        transform: none !important;
+        transition: none;
+    }
 }
