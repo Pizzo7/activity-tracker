@@ -1,6 +1,6 @@
 # Applications Support Activity Tracker
 
-A web app for an applications support team. The team shares one daily list of activities, records what was done, and hands over unfinished work to the next shift.
+A web app for an applications support team. People with the same job title share one daily list of activities, record what was done, and hand over unfinished work to the next shift.
 
 **[Open the live site](https://activity-tracker-production-5ff996e3.up.railway.app)** (the login details are shared privately)
 
@@ -20,6 +20,7 @@ The [technical documentation](docs/technical-documentation.md) explains the prob
 | The whole story of an activity (extra) | A click on a row opens a details page with the instructions, the totals and the complete history. |
 | Only your own work (extra) | People see the activities of their job title and those for everyone. An admin sees everything and can filter by job title. |
 | A quick overview (extra) | The dashboard shows today's numbers, what needs attention and how the last 7 days went. |
+| Everything that everyone did (extra) | The logs show admins every update, every change and every sign-in, with the person and the time. |
 | News from colleagues (extra) | The bell and the notifications page say when work is left pending, finished or added. |
 | Authentication | People log in with email and password. There is no public registration; an admin creates the accounts. |
 

@@ -29,7 +29,7 @@ An applications support team repeats the same checks every day, for example "Com
 
 Without one shared record, these questions are hard to answer:
 
-- What still has to be done today?
+- What still has to be done today, and which part of it is mine?
 - Who did this check, and at what time?
 - Why is this work not finished, and who knows more about it?
 - What happened last week, or last month?
@@ -38,13 +38,14 @@ The most dangerous moment is the **handover**. When one shift leaves and the nex
 
 ## 2. The solution
 
-The app gives the team one shared list for each day.
+The app gives each group of colleagues one shared list for each day.
 
 1. An admin adds an activity **once** and chooses the **job title** that does this work. It then appears every day on the list of those people.
-2. During the day, anyone in the team marks an activity as **done** or **pending**, with a remark.
+2. During the day, anyone with that job title marks an activity as **done** or **pending**, with a remark.
 3. The app saves who did it and when. It takes both by itself, so nobody can type another name or time.
 4. Work that is still pending **moves to the next day** with its remark, until someone finishes it.
 5. Reports show the full history between any two dates.
+6. The logs show an admin everything that everyone did in the app.
 
 ![The dashboard, with today's numbers, the work that needs attention and the last 7 days](images/dashboard.webp)
 
@@ -102,7 +103,7 @@ Two things decide what a person can do:
 | Quality | What was done |
 |---|---|
 | **Security** | Permissions are checked on the server for every request. Passwords are hashed, login attempts are limited, and sessions end after 2 hours without use. See [section 10](#10-security). |
-| **Accountability** | The app only adds updates. It never changes or deletes one. The database refuses to delete a person or an activity that has history. |
+| **Accountability** | The app only adds updates and log lines. It never changes or deletes one. The database refuses to delete a person or an activity that has history. |
 | **Reliability** | An update and its notifications are saved together or not at all. If an email fails, the admin sees the login details on the screen instead. |
 | **Performance** | Indexes for the daily board and the reports, long lists divided into pages, and related records loaded together. The CSV file is written in parts, so a long report does not fill the memory. |
 | **Usability** | Simple words, clear messages after each action, and a layout for phones as well as computers. |
@@ -140,7 +141,7 @@ flowchart LR
 
 ### Why a monolith?
 
-This is an internal tool for one team. One application is easier to build, test, deploy and understand than a separate front end and API. It also keeps the rules in one place. If a mobile app is needed later, an API can use the same models and actions.
+This is an internal tool for one organisation. One application is easier to build, test, deploy and understand than a separate front end and API. It also keeps the rules in one place. If a mobile app is needed later, an API can use the same models and actions.
 
 ### The parts of the code
 
@@ -320,7 +321,7 @@ The board shows an activity on a day if at least one of these is true:
 
 The third rule is the handover rule. All three are in one place: `scopeForDay()` in [`Activity`](../app/Models/Activity.php). The dashboard uses the same rule, so the two pages always agree.
 
-Pending activities come first. Below the list are all updates of the day, with the person's name, job title, staff ID and phone, so the next shift knows whom to call.
+Pending activities come first. A search and a filter (all, pending or done) make a long list short. Below the list are all updates of the day, with the person's name, job title, staff ID and phone, so the next shift knows whom to call.
 
 ### Saving an update
 
@@ -500,7 +501,7 @@ One window in the layout serves the whole app ([`are-you-sure`](../resources/vie
 | Someone opens the activity of another job title with a changed request | The server looks only among the activities that this person may see, and answers "not found". |
 | Someone makes themselves an admin with a changed form | `role` and `is_active` cannot be filled in from a form. Only the code sets them. |
 | Someone saves an update in another person's name | The person always comes from the login. |
-| Someone guesses passwords | At most 5 tries a minute for each email and network address. The two-factor code also has a limit of 5 tries a minute. |
+| Someone guesses passwords | At most 5 tries a minute for each email and network address. The two-factor code also has a limit of 5 tries a minute. Every wrong try for an existing account is in the logs. |
 | Weak passwords | On a live site: at least 12 characters, with capital and small letters, a number and a symbol, and not in a known list of leaked passwords. |
 | A stolen password | Two-factor login. A new password logs the person out on all other devices. |
 | A person leaves the team | Switching off the account logs them out at their next click. |
@@ -547,6 +548,7 @@ The tests use a small database in memory, so they are fast. They cover the rules
 - nobody can see or update the activities of another job title,
 - a link to an old update opens the right page of the history,
 - the CSV file follows the search,
+- the logs show the work, the changes and the sign-ins, and only to admins,
 - a temporary password opens no page except "Choose your password".
 
 GitHub Actions is set up to run the same checks on every push to `main` ([`tests.yml`](../.github/workflows/tests.yml)).
