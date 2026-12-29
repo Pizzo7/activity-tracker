@@ -2,7 +2,7 @@
 
 use App\Livewire\Activities\ManageActivities;
 use App\Models\Activity;
-use App\Models\AdminChange;
+use App\Models\LogEntry;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -88,7 +88,7 @@ test('the page shows who changed what', function () {
     $page->call('edit', $id)->call('save'); // nothing changed, so nothing to record
     $page->call('toggleActive', $id);
 
-    expect(AdminChange::orderBy('id')->pluck('description')->all())->toBe([
+    expect(LogEntry::orderBy('id')->pluck('description')->all())->toBe([
         'Added "Review logs"',
         'Renamed "Review logs" to "Review all logs"',
         'Changed the instructions of "Review all logs"',
@@ -116,7 +116,7 @@ test('an activity can be deleted only while it has no updates', function () {
     $page->call('delete', Activity::sole()->id)->assertSee('No activities yet');
     expect(Activity::count())->toBe(0)
         ->and($colleague->notifications()->count())->toBe(0) // it would lead nowhere
-        ->and(AdminChange::latest('id')->first()->description)->toBe('Deleted "Added by mistake"');
+        ->and(LogEntry::latest('id')->first()->description)->toBe('Deleted "Added by mistake"');
 
     $used = Activity::create(['title' => 'Check backup']);
     $used->updates()->create(['user_id' => $colleague->id, 'work_date' => today(), 'status' => 'done']);

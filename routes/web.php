@@ -3,9 +3,9 @@
 use App\Livewire\Activities\ManageActivities;
 use App\Livewire\Activities\ShowActivity;
 use App\Livewire\Auth\ChoosePassword;
-use App\Livewire\ChangeLog;
 use App\Livewire\DailyBoard;
 use App\Livewire\Dashboard;
+use App\Livewire\Logs;
 use App\Livewire\Notifications;
 use App\Livewire\Reports\ActivityReport;
 use App\Livewire\Staff\ManageJobTitles;
@@ -49,9 +49,9 @@ Route::middleware(['auth', 'verified', 'own-password'])->group(function () {
         ->middleware('can:manage-staff')
         ->name('job-titles.index');
 
-    Route::livewire('change-log', ChangeLog::class)
-        ->middleware('can:see-change-log')
-        ->name('change-log');
+    Route::livewire('logs', Logs::class)
+        ->middleware('can:see-logs')
+        ->name('logs');
 });
 
 require __DIR__.'/settings.php';

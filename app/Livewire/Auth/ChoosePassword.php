@@ -3,6 +3,7 @@
 namespace App\Livewire\Auth;
 
 use App\Concerns\PasswordValidationRules;
+use App\Models\LogEntry;
 use Closure;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -55,6 +56,7 @@ class ChoosePassword extends Component
 
         $user->useOwnPassword($this->password);
         $user->save();
+        LogEntry::record('accounts', 'Chose their own password');
 
         session()->regenerate();
 

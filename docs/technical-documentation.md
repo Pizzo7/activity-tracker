@@ -61,7 +61,7 @@ There are two roles.
 | Add, edit, switch off and delete activities | No | Yes |
 | Add, edit and switch off people, and send them a new password | No | Yes |
 | Manage the list of job titles | No | Yes |
-| See the change log | No | Yes |
+| See the logs of everyone | No | Yes |
 
 Two things decide what a person can do:
 
@@ -93,7 +93,7 @@ Two things decide what a person can do:
 | FR12 | Login details by email, and a password change at the first login | A new employee gets access quickly, but the admin never knows their final password. |
 | FR13 | "Forgot password" by email | People can get back in without waiting for an admin. |
 | FR14 | Two-factor login | A stolen password alone is not enough to log in. Each person can switch it on. |
-| FR15 | Change log for admins | It is clear who changed an activity, an account or a job title, and when. |
+| FR15 | Logs for admins | Everything that everyone did is in one list, with the person and the time. |
 | FR16 | List of days without an update | A report also shows what was **not** done. |
 | FR17 | "Are you sure?" window | It prevents mistakes with actions that take something away. |
 
@@ -149,6 +149,7 @@ This is an internal tool for one team. One application is easier to build, test,
 | `routes/` | Which address opens which page, and who may open it |
 | `app/Http/Middleware/` | Checks that run before a page opens |
 | `app/Livewire/` | One class for each page: what it shows and what its buttons do |
+| `app/Listeners/` | Writes sign-ins in the logs |
 | `app/Models/` | The data, its relationships and its rules |
 | `app/Actions/` | Tasks with one purpose, such as `TellTheTeam` |
 | `app/Concerns/` | Small pieces that several pages share |
@@ -196,7 +197,7 @@ erDiagram
     USERS |o--o{ ACTIVITIES : "adds"
     USERS ||--o{ ACTIVITY_UPDATES : "makes"
     ACTIVITIES ||--o{ ACTIVITY_UPDATES : "has"
-    USERS ||--o{ ADMIN_CHANGES : "makes"
+    USERS ||--o{ LOG_ENTRIES : "makes"
     USERS ||--o{ NOTIFICATIONS : "receives"
 
     USERS {
@@ -233,10 +234,10 @@ erDiagram
         text remark
         timestamp created_at
     }
-    ADMIN_CHANGES {
+    LOG_ENTRIES {
         bigint id PK
         bigint user_id FK
-        string area "activities or staff"
+        string area "staff, accounts and so on"
         text description
         timestamp created_at
     }
@@ -393,18 +394,23 @@ Admins can search and filter people, and add or edit them. Every person must hav
 
 Admins cannot switch off their own account or change their own role, so the app always keeps at least one admin.
 
-### Change log
+### Logs
 
-![The change log for admins](images/change-log.webp)
+![The logs page for admins](images/logs.webp)
 
-The app keeps two histories, each for its own question:
+The logs show **everything that everyone did**, newest first. An admin can search them, and filter by person, by date and by subject:
 
-| Page | The question it answers | Who sees it |
-|---|---|---|
-| **Reports** | Who did the daily work, and when? | Everyone, for their own job title. An admin sees all. |
-| **Change log** | Who changed the activities, the people or the job titles? | Admins only |
+| Subject | What is written |
+|---|---|
+| **Work** | Every update: which activity, done or pending, and the remark. A click opens it on the details page. |
+| **Activities, Staff, Job titles** | Everything an admin added, changed, switched off or deleted |
+| **Accounts** | Signing in and out, wrong passwords and codes, new passwords, two-factor login, phone numbers and downloaded reports |
 
-Admins can search the change log and filter it by subject and by date. The app only adds lines to it: no page can change or delete one. A password is never written in it. The code is in [`ChangeLog`](../app/Livewire/ChangeLog.php).
+The updates are not copied into the logs. They stay in their own table, and the page joins both lists when it opens. So the logs and the reports can never disagree, and the logs are complete from the first day of the app.
+
+The app only adds lines: no page can change or delete one. A password or a code is never written. The code is in [`Logs`](../app/Livewire/Logs.php), and sign-ins are written by [`LogSignIns`](../app/Listeners/LogSignIns.php).
+
+The logs differ from the **reports**: a report is about the work, and everyone can use it for their own job title. The logs are about the people, so only admins see them.
 
 ### New employees: from "Add person" to their first login
 
@@ -586,6 +592,7 @@ The full steps are in the [README](../README.md#put-it-online).
 - If someone loses both their phone and their recovery codes, an admin cannot switch off two-factor login for them in the app.
 - All times use one time zone, UTC, which is the same as Ghana time.
 - "Updates are never changed" is a rule of the app. Someone with direct access to the database could still change a row.
+- The logs show what people did, not which pages they only looked at.
 - An activity has one job title or everyone, not two or three titles.
 - When an activity moves to another job title, its history moves with it.
 

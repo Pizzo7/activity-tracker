@@ -4,6 +4,7 @@ namespace App\Livewire\Settings;
 
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ShowsSuccess;
+use App\Models\LogEntry;
 use Exception;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -95,6 +96,7 @@ class Security extends Component
 
         $this->reset('current_password', 'password', 'password_confirmation');
 
+        LogEntry::record('accounts', 'Changed their password');
         $this->showSuccess('Password changed', 'You are logged out on your other devices.');
     }
 
@@ -166,6 +168,7 @@ class Security extends Component
 
         $this->twoFactorEnabled = true;
 
+        LogEntry::record('accounts', 'Switched on two-factor authentication');
         $this->showSuccess('Two-factor authentication is on', 'Now save your recovery codes in a safe place.');
     }
 
@@ -188,6 +191,7 @@ class Security extends Component
 
         $this->twoFactorEnabled = false;
 
+        LogEntry::record('accounts', 'Switched off two-factor authentication');
         $this->showSuccess('Two-factor authentication is off', 'You need only your password to log in.');
     }
 

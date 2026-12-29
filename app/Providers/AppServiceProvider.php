@@ -44,8 +44,8 @@ class AppServiceProvider extends ServiceProvider
         // Only admins may add people or change their accounts.
         Gate::define('manage-staff', fn (User $user): bool => $user->isAdmin());
 
-        // Only admins may see what other admins changed.
-        Gate::define('see-change-log', fn (User $user): bool => $user->isAdmin());
+        // Only admins may see what everyone did.
+        Gate::define('see-logs', fn (User $user): bool => $user->isAdmin());
     }
 
     /**

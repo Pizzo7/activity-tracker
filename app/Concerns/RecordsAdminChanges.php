@@ -2,9 +2,8 @@
 
 namespace App\Concerns;
 
-use App\Models\AdminChange;
+use App\Models\LogEntry;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 
 /**
@@ -20,16 +19,16 @@ trait RecordsAdminChanges
     /**
      * The latest changes on this page, newest first.
      *
-     * @return Collection<int, AdminChange>
+     * @return Collection<int, LogEntry>
      */
     #[Computed]
     public function recentChanges(): Collection
     {
-        return AdminChange::where('area', $this->area())->with('user')->latest('id')->limit(5)->get();
+        return LogEntry::where('area', $this->area())->with('user')->latest('id')->limit(5)->get();
     }
 
     protected function recordChange(string $description): void
     {
-        AdminChange::create(['user_id' => Auth::id(), 'area' => $this->area(), 'description' => $description]);
+        LogEntry::record($this->area(), $description);
     }
 }

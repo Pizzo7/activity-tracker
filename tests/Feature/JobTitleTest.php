@@ -3,8 +3,8 @@
 use App\Livewire\Staff\ManageJobTitles;
 use App\Livewire\Staff\ManageStaff;
 use App\Models\Activity;
-use App\Models\AdminChange;
 use App\Models\JobTitle;
+use App\Models\LogEntry;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -26,7 +26,7 @@ test('an admin can add, rename and remove a job title', function () {
     $window->call('delete', jobTitle('Database Administrator'));
 
     expect(JobTitle::pluck('name')->all())->toBe(['Support Team Lead'])
-        ->and(AdminChange::orderBy('id')->pluck('description')->all())->toBe([
+        ->and(LogEntry::orderBy('id')->pluck('description')->all())->toBe([
             'Added the job title "Database Administrator"',
             'Renamed the job title "Team Lead" to "Support Team Lead"',
             'Removed the job title "Database Administrator"',

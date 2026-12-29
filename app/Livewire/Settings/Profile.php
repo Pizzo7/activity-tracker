@@ -3,6 +3,7 @@
 namespace App\Livewire\Settings;
 
 use App\Concerns\ShowsSuccess;
+use App\Models\LogEntry;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -38,6 +39,7 @@ class Profile extends Component
 
         Auth::user()->update($details);
 
+        LogEntry::record('accounts', 'Changed their phone number');
         $this->showSuccess('Phone number saved', "Colleagues now see {$this->phone} next to your updates.");
     }
 }

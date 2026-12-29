@@ -9,6 +9,7 @@ use App\Enums\ActivityStatus;
 use App\Models\Activity;
 use App\Models\ActivityUpdate;
 use App\Models\JobTitle;
+use App\Models\LogEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -197,6 +198,7 @@ class ActivityReport extends Component
 
         $count = $this->totals()['updates'];
         $updates = number_format($count).' '.Str::plural('update', $count);
+        LogEntry::record('accounts', "Downloaded the report from {$this->from} to {$this->to} ({$updates})");
         $this->showSuccess('Report ready', "{$updates} in your download. It opens in Excel.");
 
         return response()->streamDownload(

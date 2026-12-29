@@ -41,9 +41,9 @@
                     </flux:sidebar.item>
                 @endcan
 
-                @can('see-change-log')
-                    <flux:sidebar.item icon="clipboard-document-list" :href="route('change-log')" :current="request()->routeIs('change-log')" wire:navigate>
-                        Change log
+                @can('see-logs')
+                    <flux:sidebar.item icon="clipboard-document-list" :href="route('logs')" :current="request()->routeIs('logs')" wire:navigate>
+                        Logs
                     </flux:sidebar.item>
                 @endcan
 

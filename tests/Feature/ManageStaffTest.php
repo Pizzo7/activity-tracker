@@ -1,7 +1,7 @@
 <?php
 
 use App\Livewire\Staff\ManageStaff;
-use App\Models\AdminChange;
+use App\Models\LogEntry;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
@@ -81,7 +81,7 @@ test('changes to accounts are recorded, but never a password', function () {
     $page->call('resetPassword', $ama->id);
     $page->call('toggleActive', $ama->id);
 
-    expect(AdminChange::orderBy('id')->pluck('description')->all())->toBe([
+    expect(LogEntry::orderBy('id')->pluck('description')->all())->toBe([
         'Changed the phone and role of Ama Owusu',
         'Made a new password for Ama Owusu',
         'Switched off Ama Owusu',

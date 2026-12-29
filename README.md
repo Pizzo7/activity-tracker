@@ -30,7 +30,7 @@ The [technical documentation](docs/technical-documentation.md) explains the prob
 | Use the daily board and the reports | For their own job title | For all job titles |
 | Add, edit and switch off activities | No | Yes |
 | Add, edit and switch off staff accounts, and keep the list of job titles | No | Yes |
-| See what admins changed (the change log) | No | Yes |
+| See the logs of everything that everyone did | No | Yes |
 
 The server checks these permissions on every request. Hiding a button is not the protection.
 

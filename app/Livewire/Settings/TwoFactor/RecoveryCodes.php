@@ -3,6 +3,7 @@
 namespace App\Livewire\Settings\TwoFactor;
 
 use App\Concerns\ShowsSuccess;
+use App\Models\LogEntry;
 use Exception;
 use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
 use Livewire\Attributes\Locked;
@@ -36,6 +37,7 @@ class RecoveryCodes extends Component
 
         $this->loadRecoveryCodes();
 
+        LogEntry::record('accounts', 'Made new recovery codes');
         $this->showSuccess('New recovery codes made', 'Your old codes no longer work.');
     }
 

@@ -1,5 +1,5 @@
 /*
- * The reports page and the change log.
+ * The reports page and the logs page. They share the layout of the filters.
  */
 
 /* Search and filters: under each other on a phone, two in a row on a tablet, and one row on a computer. */
@@ -68,12 +68,7 @@
     }
 }
 
-/* The change log: its filters, and one line for each change. */
-.log-filters {
-    display: grid;
-    gap: 0.75rem;
-}
-
+/* One line of the logs. On a phone the parts sit under each other. */
 .log-row {
     display: grid;
     align-items: start;
@@ -88,10 +83,6 @@
 }
 
 @media (min-width: 48rem) {
-    .log-filters {
-        grid-template-columns: minmax(0, 1fr) 11rem 9.75rem 9.75rem;
-    }
-
     .log-row {
         grid-template-columns: 4rem minmax(0, 1fr) 7rem 10rem;
     }
