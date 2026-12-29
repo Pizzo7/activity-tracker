@@ -21,11 +21,11 @@
 
         <x-settings.section
             title="Work details"
-            :description="$user->isAdmin() ? 'You can change these on the Staff page.' : 'Something wrong? An admin can change these for you.'"
+            :description="$user->isAdmin() ? 'Your name appears on every update you make.' : 'Something wrong? An admin can change these for you.'"
         >
             @if ($user->isAdmin())
                 <x-slot:action>
-                    <flux:button size="sm" :href="route('staff.index')" wire:navigate>Open Staff</flux:button>
+                    <flux:button size="sm" :href="route('staff.index', ['edit' => $user->id])" wire:navigate>Edit my details</flux:button>
                 </x-slot:action>
             @endif
 

@@ -104,3 +104,22 @@ test('extra spaces around the details are removed, so a staff ID cannot be used 
 
     expect(User::firstWhere('email', 'new@example.com'))->staff_id->toBe('AS-0003')->name->toBe('New Person');
 });
+
+test('an admin can change their own name, starting from their profile', function () {
+    $this->admin->update(['name' => 'Kwame Boateng', 'staff_id' => 'AS-0001', 'phone' => '020', 'job_title' => 'Team Lead']);
+    $link = route('staff.index', ['edit' => $this->admin->id]);
+
+    $this->actingAs($this->admin)->get(route('profile.edit'))->assertSee($link)->assertSee('Edit my details');
+    $this->actingAs(User::factory()->create())->get(route('profile.edit'))->assertDontSee('Edit my details');
+
+    Livewire::actingAs($this->admin)
+        ->withQueryParams(['edit' => $this->admin->id])
+        ->test(ManageStaff::class)
+        ->assertSet('showForm', true)
+        ->assertSet('name', 'Kwame Boateng')
+        ->set('name', 'Kwame Mensah')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($this->admin->refresh())->name->toBe('Kwame Mensah')->isAdmin()->toBeTrue();
+});

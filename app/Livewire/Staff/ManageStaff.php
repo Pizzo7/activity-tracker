@@ -72,6 +72,16 @@ class ManageStaff extends Component
     }
 
     /**
+     * Runs once, when the page opens. A link such as /staff?edit=1 opens that person's form at once.
+     */
+    public function mount(): void
+    {
+        if (request()->filled('edit')) {
+            $this->edit(request()->integer('edit'));
+        }
+    }
+
+    /**
      * Everyone with an account, A to Z.
      *
      * @return Collection<int, User>
