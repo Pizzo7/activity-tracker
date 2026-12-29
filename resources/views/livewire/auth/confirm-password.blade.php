@@ -10,6 +10,6 @@
     </form>
 
     <p class="mt-6 text-center">
-        <a href="{{ route('dashboard') }}" class="login-link">Back to the daily board</a>
+        <a href="{{ route('dashboard') }}" class="login-link">Back to the dashboard</a>
     </p>
 </x-layouts::auth>

@@ -12,7 +12,7 @@
 
             @forelse ($pending as $activity)
                 {{-- Opens the daily board at this activity --}}
-                <flux:menu.item :href="route('dashboard').'#activity-'.$activity->id" wire:key="bell-{{ $activity->id }}" class="items-start!">
+                <flux:menu.item :href="route('board').'#activity-'.$activity->id" wire:key="bell-{{ $activity->id }}" class="items-start!">
                     <span class="mt-1.5 me-3 size-2 shrink-0 rounded-full bg-pending"></span>
                     <span class="min-w-0">
                         <span class="block">{{ $activity->title }}</span>

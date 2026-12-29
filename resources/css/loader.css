@@ -10,19 +10,16 @@
 
 /*
  * The loader for slow requests, such as signing in or opening a page.
+ * It blurs the current page and shows a small box in the middle until the new page arrives.
  */
 .page-loader {
     position: fixed;
     inset: 0;
     z-index: 100;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1.25rem;
-    background: rgb(255 255 255 / 0.85);
-    backdrop-filter: blur(6px);
-    color: var(--color-done);
+    display: grid;
+    place-items: center;
+    background: rgb(246 248 245 / 0.3);
+    backdrop-filter: blur(5px);
     animation: loader-appear 200ms ease-out;
 }
 
@@ -30,9 +27,22 @@
     display: none;
 }
 
-.page-loader p {
+.page-loader-box {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1.25rem 0.75rem 1rem;
+    border-radius: 0.875rem;
+    background: #ffffff;
+    box-shadow:
+        0 0 0 1px rgb(3 77 42 / 0.06),
+        0 12px 32px -8px rgb(3 50 27 / 0.3);
+    color: var(--color-done);
+}
+
+.page-loader-box p {
     color: var(--color-zinc-800);
-    font-size: 1.125rem;
+    font-size: 0.9375rem;
     font-weight: 600;
 }
 
@@ -53,25 +63,27 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: #ffffff;
-    backdrop-filter: none;
 }
 
 .dark .page-loader {
-    background: rgb(19 27 22 / 0.88);
+    background: rgb(19 27 22 / 0.35);
 }
 
-.dark .page-loader p {
+.dark .page-loader-box {
+    background: var(--color-zinc-800);
+}
+
+.dark .page-loader-box p {
     color: #ffffff;
 }
 
 .dark .page-loader-hand,
 .dark .page-loader-hand + path {
-    stroke: var(--color-zinc-900);
+    stroke: var(--color-zinc-800);
 }
 
 .page-loader-icon {
-    width: 6rem;
+    width: 2.5rem;
 }
 
 /* A full-length dash that slides into view looks like a tick being drawn. */

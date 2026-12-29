@@ -29,6 +29,25 @@ class ActivityUpdateSeeder extends Seeder
         $ama = User::where('email', 'ama@example.com')->firstOrFail();
         $kofi = User::where('email', 'kofi@example.com')->firstOrFail();
 
+        // ---- The days before yesterday ----
+        // How many activities were finished 6, 5, 4, 3 and 2 days ago, so the dashboard shows a normal week.
+        $routine = [
+            ActivitySeeder::BACKUP => 'Backup finished with no errors.',
+            ActivitySeeder::SMS_COUNT => 'Counts matched in both places.',
+            ActivitySeeder::GATEWAY => 'Gateway reachable. No timeouts.',
+            ActivitySeeder::ERROR_LOGS => 'Logs reviewed. No critical errors.',
+            ActivitySeeder::RECONCILE => 'Totals match the daily report.',
+        ];
+
+        foreach ([6 => 4, 5 => 5, 4 => 3, 3 => 5, 2 => 4] as $daysAgo => $finished) {
+            $time = now()->subDays($daysAgo)->setTime(8, 30);
+
+            foreach (array_slice($routine, 0, $finished) as $title => $remark) {
+                $this->record($title, $time->hour < 11 ? $ama : $kofi, ActivityStatus::Done, $remark, $time);
+                $time = $time->copy()->addMinutes(75);
+            }
+        }
+
         $yesterday = now()->subDay();
 
         // ---- Yesterday ----

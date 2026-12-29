@@ -10,7 +10,8 @@
 @endphp
 
 <flux:header class="top-bar">
-    <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" aria-label="Open the menu" />
+    {{-- On a computer this shrinks the menu to its icons. On a phone it opens the menu. --}}
+    <flux:sidebar.toggle icon="bars-3" inset="left" />
 
     <p class="min-w-0 truncate text-zinc-600 dark:text-zinc-300">
         {{ $greeting }}, <span class="font-bold text-zinc-900 dark:text-white">{{ Str::before($user->name, ' ') }}</span>
@@ -32,8 +33,6 @@
             </div>
             <flux:menu.separator />
             <flux:menu.item :href="route('profile.edit')" icon="user" wire:navigate>My profile</flux:menu.item>
-            {{-- Opens the settings pages, where the password and security page is one click away --}}
-            <flux:menu.item :href="route('appearance.edit')" icon="cog-6-tooth" wire:navigate>Settings</flux:menu.item>
             <flux:menu.separator />
             <x-logout-form>
                 <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full cursor-pointer">Log out</flux:menu.item>

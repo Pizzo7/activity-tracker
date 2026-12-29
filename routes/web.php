@@ -2,6 +2,7 @@
 
 use App\Livewire\Activities\ManageActivities;
 use App\Livewire\DailyBoard;
+use App\Livewire\Dashboard;
 use App\Livewire\Reports\ActivityReport;
 use App\Livewire\Staff\ManageStaff;
 use Illuminate\Support\Facades\Route;
@@ -10,8 +11,11 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    // The daily board is the first page everyone sees after logging in.
-    Route::livewire('dashboard', DailyBoard::class)->name('dashboard');
+    // The first page everyone sees after logging in: a summary of today and the last week.
+    Route::livewire('dashboard', Dashboard::class)->name('dashboard');
+
+    // The shared list, where the work is updated and handed over.
+    Route::livewire('board', DailyBoard::class)->name('board');
 
     // Search and download the history of updates.
     Route::livewire('reports', ActivityReport::class)->name('reports.index');

@@ -88,6 +88,17 @@ class Activity extends Model
     }
 
     /**
+     * Load each activity together with its updates of one day, oldest first.
+     *
+     * @param  Builder<Activity>  $query
+     * @return Builder<Activity>
+     */
+    public function scopeWithUpdatesOn(Builder $query, string $date): Builder
+    {
+        return $query->with(['updates' => fn (HasMany $updates) => $updates->onDate($date)->with('user')->orderBy('id')]);
+    }
+
+    /**
      * The activities that belong on the board for one day:
      * 1. those switched on and already added by that day,
      * 2. those updated that day (so a switched-off activity keeps its history),

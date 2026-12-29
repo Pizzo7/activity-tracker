@@ -4,7 +4,6 @@ namespace App\Livewire;
 
 use App\Models\Activity;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -24,7 +23,8 @@ class PendingBell extends Component
 
         $pending = Activity::query()
             ->forDay($today)
-            ->with(['latestUpdate.user', 'updates' => fn (HasMany $updates) => $updates->onDate($today)->orderBy('id')])
+            ->withUpdatesOn($today)
+            ->with('latestUpdate.user')
             ->orderBy('title')
             ->get()
             ->reject(fn (Activity $activity): bool => $activity->endedDone());

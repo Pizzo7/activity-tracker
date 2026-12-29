@@ -33,6 +33,11 @@
     color: #06843a;
 }
 
+.sidebar [data-flux-sidebar-item] svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
 .sidebar [data-flux-sidebar-item] {
     height: 2.625rem;
     margin-block: 0.1875rem;
@@ -60,8 +65,8 @@
     font-weight: 700;
 }
 
-/* Log out sits alone at the bottom, away from the pages. */
-.sidebar-logout {
+/* Settings and Log out sit at the bottom, away from the daily work. */
+.sidebar-bottom {
     padding-top: 0.5rem;
     border-top: 1px solid rgb(255 255 255 / 0.18);
 }
@@ -69,4 +74,41 @@
 .sidebar :is(.sidebar-brand, [data-flux-sidebar-item]):focus-visible {
     outline: 2px solid #ffffff;
     outline-offset: 2px;
+}
+
+@media (min-width: 64rem) {
+    .sidebar {
+        width: var(--spacing-sidebar);
+        transition: width 200ms ease-out;
+    }
+
+    /* The closed menu shows only the icons. Flux hides the words and shows each one when you point at its icon. */
+    html:has([data-flux-sidebar-collapsed-desktop]) {
+        --spacing-sidebar: 4rem;
+    }
+
+    .sidebar[data-flux-sidebar-collapsed-desktop] {
+        padding-inline: 0.625rem;
+    }
+
+    .sidebar[data-flux-sidebar-collapsed-desktop] .sidebar-brand {
+        width: 100%;
+        justify-content: center;
+        padding-inline: 0;
+    }
+
+    .sidebar[data-flux-sidebar-collapsed-desktop] .sidebar-brand-text {
+        display: none;
+    }
+
+    .sidebar[data-flux-sidebar-collapsed-desktop] [data-flux-sidebar-item] {
+        width: 100%;
+        padding-inline: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar {
+        transition: none;
+    }
 }

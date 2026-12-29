@@ -81,7 +81,7 @@
                         @foreach ($this->updates as $update)
                             <flux:table.row wire:key="update-{{ $update->id }}">
                                 <flux:table.cell class="align-top">
-                                    <a href="{{ route('dashboard', ['date' => $update->work_date->toDateString()]) }}" wire:navigate class="font-medium text-zinc-900 underline dark:text-white">{{ $update->work_date->format('D j M Y') }}</a>
+                                    <a href="{{ route('board', ['date' => $update->work_date->toDateString()]) }}" wire:navigate class="font-medium text-zinc-900 underline dark:text-white">{{ $update->work_date->format('D j M Y') }}</a>
                                     <div>{{ $update->created_at->isSameDay($update->work_date) ? $update->created_at->format('H:i') : $update->created_at->format('j M, H:i') }}</div>
                                 </flux:table.cell>
                                 <flux:table.cell class="min-w-48 whitespace-normal align-top">{{ $update->activity->title }}</flux:table.cell>

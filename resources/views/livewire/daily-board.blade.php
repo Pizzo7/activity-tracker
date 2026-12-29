@@ -1,20 +1,11 @@
 @php
     // Pending activities come first, because they still need someone.
     [$done, $pending] = $this->activities->partition(fn ($activity) => $activity->endedDone());
-    $today = $this->summary;
 @endphp
 
 {{-- The board refreshes itself every 30 seconds, so everyone sees new updates. --}}
 <section class="mx-auto w-full max-w-6xl space-y-6" wire:poll.30s="refreshBoard">
-    <x-page-header title="Daily board" :description="'Today is '.today()->format('l j F Y')" />
-
-    {{-- Today in four numbers --}}
-    <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <x-stat-card label="Activities" :value="$today['total']" note="on today's list" icon="clipboard-document-list" />
-        <x-stat-card label="Pending" :value="$today['pending']" :note="$today['carriedOver'].' from earlier days'" icon="clock" color="pending" />
-        <x-stat-card label="Done" :value="round($today['done'] / max($today['total'], 1) * 100).'%'" :note="$today['done'].' of '.$today['total'].' done'" icon="check-circle" color="done" />
-        <x-stat-card label="Staff" :value="$today['staff']" :note="$today['staffWithUpdates'].' made updates today'" icon="users" />
-    </dl>
+    <x-page-header title="Daily board" description="The team's shared list for each day." />
 
     {{-- 1. The activities: what is done and what still needs someone --}}
     <x-panel>

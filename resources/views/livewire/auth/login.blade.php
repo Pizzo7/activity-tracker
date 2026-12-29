@@ -12,12 +12,7 @@
 
         <div class="login-row">
             <flux:checkbox name="remember" label="Remember Me" :checked="old('remember')" />
-            @if (Route::has('password.request'))
-                <a href="{{ route('password.request') }}" class="login-link" wire:navigate>Forgot Password?</a>
-            @else
-                {{-- No email service is set up, so we do not promise an email. --}}
-                <span class="text-end">Forgot password? Ask your admin.</span>
-            @endif
+            <a href="{{ route('password.request') }}" class="login-link" wire:navigate>Forgot Password?</a>
         </div>
 
         <flux:button variant="primary" type="submit" icon:trailing="arrow-right" data-test="login-button">Sign In</flux:button>

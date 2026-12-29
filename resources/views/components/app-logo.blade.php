@@ -3,7 +3,7 @@
     <span class="sidebar-brand-tile">
         <x-app-logo-icon class="size-5.5" />
     </span>
-    <span>
+    <span class="sidebar-brand-text">
         <span class="block font-bold">Activity Tracker</span>
         <span class="block text-xs text-white/75">{{ \App\Models\User::ROLES[auth()->user()->role] }}</span>
     </span>

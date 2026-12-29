@@ -54,21 +54,6 @@ test('the handover list shows every update of the day, newest first', function (
         ->assertSeeInOrder(['Updates by the team', 'Counts match.', 'Ama Owusu', 'Waiting for logs.', 'Ama Owusu']);
 });
 
-test('the summary counts pending, carried over and finished work, and the staff', function () {
-    $finished = Activity::forceCreate(['title' => 'Review logs', 'is_active' => true, 'created_at' => '2026-12-01 08:00:00']);
-    User::factory()->create(['is_active' => false]); // switched off, so not counted
-
-    leaveUpdate($this->activity, $this->ama, '2026-12-28', ActivityStatus::Pending, 'Vendor has not replied.');
-    leaveUpdate($finished, $this->ama, '2026-12-29', ActivityStatus::Done, 'No errors.');
-
-    Livewire::actingAs($this->ama)
-        ->test(DailyBoard::class)
-        ->assertSeeTextInOrder(['Activities', '2', 'Pending', '1', '1 from earlier days', 'Done', '50%', '1 of 2 done', 'Staff', '1', '1 made updates today'])
-        // The list can show another day, but the summary stays on today.
-        ->set('date', '2026-12-28')
-        ->assertSeeTextInOrder(['50%', '1 of 2 done', 'Monday 28 December: 0 of 2 done']);
-});
-
 test('a second update is added and the first one is kept', function () {
     leaveUpdate($this->activity, $this->ama, '2026-12-29', ActivityStatus::Pending, 'Waiting for logs.');
 

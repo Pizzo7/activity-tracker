@@ -9,8 +9,9 @@ A web app for an applications support team. The team shares one daily list of ac
 | Input daily activities | An admin adds an activity once, and it appears on the board every day. |
 | Update an activity to done or pending, with a remark | Every person can save an update. A pending update must have a remark, so the next person knows why. |
 | Capture who made the update and when | The person comes from the login, never from the form. The time is saved with each update. |
-| Daily view of all updates, for handover | The daily board starts with a summary (pending, done, staff), then shows each activity's status and every update of the day with the person's name, job title, staff ID and phone. |
+| Daily view of all updates, for handover | The daily board shows each activity's status, then every update of the day with the person's name, job title, staff ID and phone. |
 | Report on histories over a custom period | The report filters by any two dates, activity, person and status, and downloads as a CSV file. |
+| A quick overview (extra) | The dashboard shows today's numbers, what needs attention and how the last 7 days went. |
 | Authentication | People log in with email and password. There is no public registration; an admin creates the accounts. |
 
 ## Who can do what
@@ -66,6 +67,19 @@ php artisan serve
 
 Open http://localhost:8000.
 
+### Email, for "Forgot password"
+
+Without email settings, Laravel writes each email to `storage/logs/laravel.log` instead of sending it. To send real email, put the details of your email service in `.env`:
+
+```
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_USERNAME=your-username
+MAIL_PASSWORD=your-password
+MAIL_FROM_ADDRESS=your-email@example.com
+```
+
 ### Demo accounts
 
 | Email | Type |
@@ -106,7 +120,6 @@ The status of an activity on a day is not stored anywhere. It is worked out from
 - The report lists updates. An activity that nobody updated on a day has no row in the report, but the daily board for that day shows it as pending.
 - If an activity is renamed, old reports show the new name.
 - A person's job title and phone are shown as they are today, not as they were when the update was made.
-- Password reset by email appears only when an email service is configured. Without one, an admin sets a new password on the Staff page.
 - All times use one time zone, UTC, which is the same as Ghana time.
 
 ## Author

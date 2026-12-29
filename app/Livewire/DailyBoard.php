@@ -6,11 +6,9 @@ use App\Concerns\ChecksDates;
 use App\Enums\ActivityStatus;
 use App\Models\Activity;
 use App\Models\ActivityUpdate;
-use App\Models\User;
 use Carbon\CarbonImmutable;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -88,7 +86,7 @@ class DailyBoard extends Component
     #[Computed]
     public function activities(): Collection
     {
-        return $this->activitiesOn($this->date);
+        return Activity::query()->forDay($this->date)->withUpdatesOn($this->date)->orderBy('title')->get();
     }
 
     /**
@@ -120,30 +118,6 @@ class DailyBoard extends Component
             ->with(['user', 'activity'])
             ->orderByDesc('id')
             ->get();
-    }
-
-    /**
-     * The numbers at the top of the page. They are always about today, whichever day the list shows.
-     *
-     * @return array{total: int, pending: int, carriedOver: int, done: int, staff: int, staffWithUpdates: int}
-     */
-    #[Computed]
-    public function summary(): array
-    {
-        $today = CarbonImmutable::today()->toDateString();
-
-        $activities = $this->activitiesOn($today);
-        $pending = $activities->reject(fn (Activity $activity): bool => $activity->endedDone());
-        $leftPending = ActivityUpdate::lastBefore($today)->where('status', ActivityStatus::Pending)->pluck('activity_id');
-
-        return [
-            'total' => $activities->count(),
-            'pending' => $pending->count(),
-            'carriedOver' => $pending->whereIn('id', $leftPending)->count(),
-            'done' => $activities->count() - $pending->count(),
-            'staff' => User::where('is_active', true)->count(),
-            'staffWithUpdates' => ActivityUpdate::onDate($today)->distinct()->count('user_id'),
-        ];
     }
 
     /**
@@ -197,20 +171,6 @@ class DailyBoard extends Component
         $this->dispatch('activities-changed');
 
         Flux::toast(variant: 'success', text: 'Update saved.');
-    }
-
-    /**
-     * The activities for one day, each with that day's updates (oldest first).
-     *
-     * @return Collection<int, Activity>
-     */
-    private function activitiesOn(string $date): Collection
-    {
-        return Activity::query()
-            ->forDay($date)
-            ->with(['updates' => fn (HasMany $updates) => $updates->onDate($date)->with('user')->orderBy('id')])
-            ->orderBy('title')
-            ->get();
     }
 
     /**
