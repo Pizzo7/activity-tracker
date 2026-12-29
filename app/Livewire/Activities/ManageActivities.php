@@ -2,16 +2,19 @@
 
 namespace App\Livewire\Activities;
 
+use App\Actions\TellTheTeam;
 use App\Concerns\RecordsAdminChanges;
 use App\Enums\ActivityStatus;
 use App\Models\Activity;
 use Flux\Flux;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
@@ -22,6 +25,10 @@ use Livewire\Component;
 class ManageActivities extends Component
 {
     use RecordsAdminChanges;
+
+    // The words in the search box. They are kept in the page address.
+    #[Url]
+    public string $search = '';
 
     // Is the add/edit window open?
     public bool $showForm = false;
@@ -54,6 +61,7 @@ class ManageActivities extends Component
     {
         return Activity::query()
             ->with('latestUpdate.user')
+            ->when(trim($this->search), fn (Builder $query, string $words) => $query->whereAny(['title', 'description'], 'like', "%{$words}%"))
             ->orderByDesc('is_active')
             ->orderBy('title')
             ->get();
@@ -102,7 +110,8 @@ class ManageActivities extends Component
         ];
 
         if ($this->activityId === null) {
-            Activity::create([...$details, 'created_by' => Auth::id()]);
+            $activity = Activity::create([...$details, 'created_by' => Auth::id()]);
+            app(TellTheTeam::class)->aboutNewActivity($activity, Auth::user());
             $this->recordChange("Added \"{$this->title}\"");
             $heading = 'Activity added';
         } else {
@@ -112,7 +121,6 @@ class ManageActivities extends Component
 
         $this->showForm = false;
 
-        $this->dispatch('activities-changed');
         Flux::toast(variant: 'success', heading: $heading, text: "\"{$this->title}\" is ".($this->activityId === null ? 'now on the daily board.' : 'up to date.'));
     }
 
@@ -131,7 +139,6 @@ class ManageActivities extends Component
 
         $this->recordChange(($activity->is_active ? 'Switched on' : 'Switched off')." \"{$activity->title}\"");
 
-        $this->dispatch('activities-changed');
         Flux::toast(variant: 'success', heading: $activity->is_active ? 'Activity switched on' : 'Activity switched off', text: match (true) {
             $activity->is_active => "\"{$activity->title}\" is on the daily board again.",
             $activity->latestUpdate?->status === ActivityStatus::Pending => "\"{$activity->title}\" stays on the daily board until its pending work is done.",

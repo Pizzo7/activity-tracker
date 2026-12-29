@@ -17,7 +17,7 @@ beforeEach(function () {
         ->test(ManageStaff::class)
         ->call('create')
         ->set('name', 'Esi Addo')->set('email', 'Esi@Example.com')->set('staffId', 'AS-0010')
-        ->set('phone', '024 000 0010')->set('jobTitle', 'Support Analyst')
+        ->set('phone', '024 000 0010')->set('jobTitleId', jobTitle('Support Analyst'))
         ->call('save')
         ->assertHasNoErrors();
 

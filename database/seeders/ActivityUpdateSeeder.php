@@ -2,12 +2,15 @@
 
 namespace Database\Seeders;
 
+use App\Actions\TellTheTeam;
 use App\Enums\ActivityStatus;
 use App\Models\Activity;
 use App\Models\ActivityUpdate;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class ActivityUpdateSeeder extends Seeder
@@ -99,6 +102,8 @@ class ActivityUpdateSeeder extends Seeder
             foreach (array_chunk($this->rows, 200) as $rows) {
                 ActivityUpdate::insert($rows);
             }
+
+            $this->addNotifications();
         });
     }
 
@@ -173,6 +178,20 @@ class ActivityUpdateSeeder extends Seeder
         $this->add(ActivitySeeder::JOBS, 'kofi', ActivityStatus::Done, 'All jobs finished on time.', $hoursAgo(3));
         $this->add(ActivitySeeder::GATEWAY, 'kofi', ActivityStatus::Done, 'Timeouts stopped after restarting the connector.', $hoursAgo(2));
         $this->add(ActivitySeeder::SERVERS, 'kofi', ActivityStatus::Pending, 'One server has little space left. Cleaning up.', $hoursAgo(1));
+    }
+
+    /**
+     * The news from yesterday and today, as if the app had sent it then. Yesterday's is already read.
+     */
+    private function addNotifications(): void
+    {
+        $updates = ActivityUpdate::with(['user', 'activity'])->where('work_date', '>=', today()->subDay()->toDateString())->orderBy('id')->get();
+
+        foreach ($updates as $update) {
+            Carbon::withTestNow($update->created_at, fn () => app(TellTheTeam::class)->aboutUpdate($update));
+        }
+
+        DatabaseNotification::where('created_at', '<', today())->update(['read_at' => now()]);
     }
 
     private function add(string $title, string $person, ActivityStatus $status, string $remark, CarbonImmutable $when): void

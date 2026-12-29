@@ -1,55 +1,90 @@
-@php
-    [$active, $inactive] = $this->people->partition(fn ($person) => $person->is_active);
-@endphp
-
 <section class="mx-auto w-full max-w-6xl">
     <x-page-header title="Staff" description="The people who can log in and update activities.">
+        <flux:modal.trigger name="job-titles">
+            <flux:button icon="briefcase">Job titles</flux:button>
+        </flux:modal.trigger>
         <flux:button variant="primary" icon="plus" wire:click="create">Add person</flux:button>
     </x-page-header>
 
-    @foreach (['Can log in' => $active, 'Switched off' => $inactive] as $heading => $people)
-        @continue($people->isEmpty())
+    <x-panel class="mt-6">
+        {{-- Search and filters. The list changes as soon as one of them changes. --}}
+        <div class="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-[2fr_1.3fr_1fr]">
+            <div class="max-md:col-span-2">
+                <flux:input type="search" label="Search" icon="magnifying-glass" placeholder="Name, staff ID, email or phone" wire:model.live.debounce.300ms="search" />
+            </div>
 
-        <x-panel class="mt-6">
-            <x-section-heading :title="$heading" :count="$people->count()" :color="$loop->first ? 'done' : 'off'" />
-
-            <ul class="mt-4 divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
-                @foreach ($people as $person)
-                    <li wire:key="person-{{ $person->id }}" class="grid items-center gap-x-8 gap-y-3 py-4 md:grid-cols-[4fr_4fr_auto]">
-                        <div class="flex min-w-0 items-center gap-4">
-                            <flux:avatar :name="$person->name" :initials="$person->initials()" />
-                            <div class="min-w-0 flex-1">
-                                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-zinc-900 dark:text-white">
-                                    {{ $person->name }}
-                                    @if ($person->isAdmin())
-                                        <flux:badge size="sm" color="green">Admin</flux:badge>
-                                    @endif
-                                </div>
-                                <p class="text-sm text-zinc-600 dark:text-zinc-300">{{ $person->job_title }}</p>
-                            </div>
-                        </div>
-
-                        <div class="min-w-0 text-sm text-zinc-600 dark:text-zinc-300">
-                            <p class="truncate">{{ $person->email }}</p>
-                            <p class="flex flex-wrap gap-x-4">
-                                <span>{{ $person->staff_id }}</span>
-                                <span>{{ $person->phone }}</span>
-                            </p>
-                        </div>
-
-                        <div class="flex gap-2 md:w-44">
-                            <flux:button size="sm" wire:click="edit({{ $person->id }})">Edit</flux:button>
-                            @unless ($person->is(auth()->user()))
-                                <flux:button size="sm" variant="ghost" wire:click="toggleActive({{ $person->id }})">
-                                    {{ $person->is_active ? 'Switch off' : 'Switch on' }}
-                                </flux:button>
-                            @endunless
-                        </div>
-                    </li>
+            <flux:select label="Job title" wire:model.live="withJobTitle">
+                <flux:select.option value="">All job titles</flux:select.option>
+                @foreach ($this->jobTitles as $option)
+                    <flux:select.option value="{{ $option->id }}">{{ $option->name }}</flux:select.option>
                 @endforeach
-            </ul>
-        </x-panel>
-    @endforeach
+            </flux:select>
+
+            <flux:select label="Role" wire:model.live="withRole">
+                <flux:select.option value="">All roles</flux:select.option>
+                @foreach (\App\Models\User::ROLES as $value => $label)
+                    <flux:select.option value="{{ $value }}">{{ $label }}</flux:select.option>
+                @endforeach
+            </flux:select>
+        </div>
+
+        <div class="mt-4 flex min-h-8 items-center justify-between gap-4 text-sm text-zinc-600 dark:text-zinc-300">
+            <p role="status">
+                {{ $this->people->count() === $this->total ? $this->total : $this->people->count().' of '.$this->total }}
+                {{ Str::plural('person', $this->total) }}
+            </p>
+            @if ($search || $withJobTitle || $withRole)
+                <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="clearFilters">Clear filters</flux:button>
+            @endif
+        </div>
+
+        <div class="fades-while-loading mt-2 divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+            {{-- Column names, for wide screens only --}}
+            <div class="staff-row staff-row-names py-2.5 text-sm text-zinc-600 dark:text-zinc-300" aria-hidden="true">
+                <span>Person</span>
+                <span>Staff ID</span>
+                <span>Contact</span>
+                <span>Role</span>
+            </div>
+
+            @forelse ($this->people as $person)
+                <article wire:key="person-{{ $person->id }}" class="staff-row py-3.5">
+                    <div class="flex min-w-0 items-center gap-3.5">
+                        <flux:avatar :name="$person->name" :initials="$person->initials()" />
+                        <div class="min-w-0">
+                            <h2 class="font-semibold break-words text-zinc-900 dark:text-white">{{ $person->name }}</h2>
+                            <p class="text-sm break-words text-zinc-600 dark:text-zinc-300">{{ $person->jobTitle?->name ?? 'No job title' }}</p>
+                        </div>
+                    </div>
+
+                    <p class="text-sm text-zinc-900 dark:text-white">{{ $person->staff_id }}</p>
+
+                    <div class="min-w-0 text-sm text-zinc-600 dark:text-zinc-300">
+                        <p class="break-words">{{ $person->email }}</p>
+                        <p>{{ $person->phone }}</p>
+                    </div>
+
+                    <div class="flex flex-wrap gap-1.5">
+                        <flux:badge size="sm" :color="$person->isAdmin() ? 'green' : 'zinc'">{{ \App\Models\User::ROLES[$person->role] }}</flux:badge>
+                        @unless ($person->is_active)
+                            <span class="inline-block rounded-md bg-pending/25 px-2 py-1 text-xs font-medium text-pending-ink">Switched off</span>
+                        @endunless
+                    </div>
+
+                    <div class="flex gap-1">
+                        <flux:button size="sm" wire:click="edit({{ $person->id }})" aria-label="Edit {{ $person->name }}">Edit</flux:button>
+                        @unless ($person->is(auth()->user()))
+                            <flux:button size="sm" variant="ghost" wire:click="toggleActive({{ $person->id }})" aria-label="{{ $person->is_active ? 'Switch off' : 'Switch on' }} {{ $person->name }}">
+                                {{ $person->is_active ? 'Switch off' : 'Switch on' }}
+                            </flux:button>
+                        @endunless
+                    </div>
+                </article>
+            @empty
+                <p class="py-10 text-center text-sm text-zinc-600 dark:text-zinc-300">Nobody matches this search.</p>
+            @endforelse
+        </div>
+    </x-panel>
 
     <x-recent-changes :changes="$this->recentChanges" />
 
@@ -61,9 +96,18 @@
             <div class="grid items-start gap-5 sm:grid-cols-2">
                 <flux:input wire:model="name" label="Full name" placeholder="For example, Esi Addo" required />
                 <flux:input wire:model="email" label="Email address" placeholder="name@company.com" type="email" autocomplete="off" required />
-                <flux:input wire:model="staffId" label="Staff ID" placeholder="For example, AS-0004" required />
+                @if ($staffIdIsFixed)
+                    <flux:input wire:model="staffId" label="Staff ID" disabled description:trailing="Fixed, because it stands next to this person's updates." />
+                @else
+                    <flux:input wire:model="staffId" label="Staff ID" placeholder="For example, AS-0004" required />
+                @endif
                 <flux:input wire:model="phone" label="Phone" placeholder="For example, 024 123 4567" type="tel" required />
-                <flux:input wire:model="jobTitle" label="Job title" placeholder="For example, Support Analyst" required />
+                <flux:select wire:model="jobTitleId" label="Job title" required>
+                    <flux:select.option value="">Choose a job title</flux:select.option>
+                    @foreach ($this->jobTitles as $option)
+                        <flux:select.option value="{{ $option->id }}">{{ $option->name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
                 <flux:select wire:model="role" label="Role" :disabled="$userId === auth()->id()">
                     @foreach (\App\Models\User::ROLES as $value => $label)
                         <flux:select.option value="{{ $value }}">{{ $label }}</flux:select.option>
@@ -102,5 +146,9 @@
                 <flux:button variant="primary" wire:click="closeTemporaryPassword">Done</flux:button>
             </div>
         </div>
+    </flux:modal>
+
+    <flux:modal name="job-titles" class="w-full max-w-lg">
+        <livewire:staff.manage-job-titles />
     </flux:modal>
 </section>

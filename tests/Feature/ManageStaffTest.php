@@ -28,16 +28,16 @@ test('email and staff ID must be unique', function () {
 });
 
 test('editing a person keeps their password', function () {
-    $ama = User::factory()->create(['staff_id' => 'AS-0002', 'phone' => '024 000 0002', 'job_title' => 'Analyst']);
+    $ama = User::factory()->create(['staff_id' => 'AS-0002', 'phone' => '024 000 0002', 'job_title_id' => jobTitle('Analyst')]);
 
     Livewire::actingAs($this->admin)
         ->test(ManageStaff::class)
         ->call('edit', $ama->id)
-        ->set('jobTitle', 'Senior Analyst')
+        ->set('jobTitleId', jobTitle('Senior Analyst'))
         ->call('save')
         ->assertHasNoErrors();
 
-    expect($ama->refresh()->job_title)->toBe('Senior Analyst')
+    expect($ama->refresh()->jobTitle->name)->toBe('Senior Analyst')
         ->and(Hash::check('password', $ama->password))->toBeTrue();
 });
 
@@ -55,7 +55,7 @@ test('a person who is switched off is logged out and cannot come back', function
 });
 
 test('admins cannot switch themselves off or give up their own role', function () {
-    $this->admin->update(['staff_id' => 'AS-0001', 'phone' => '024 000 0001', 'job_title' => 'Team Lead']);
+    $this->admin->update(['staff_id' => 'AS-0001', 'phone' => '024 000 0001', 'job_title_id' => jobTitle('Team Lead')]);
 
     Livewire::actingAs($this->admin)
         ->test(ManageStaff::class)
@@ -74,7 +74,7 @@ test('admins cannot switch themselves off or give up their own role', function (
 
 test('changes to accounts are recorded, but never a password', function () {
     $admin = User::factory()->admin()->create();
-    $ama = User::factory()->create(['name' => 'Ama Owusu', 'staff_id' => 'AS-2', 'phone' => '020', 'job_title' => 'Analyst']);
+    $ama = User::factory()->create(['name' => 'Ama Owusu', 'staff_id' => 'AS-2', 'phone' => '020', 'job_title_id' => jobTitle('Analyst')]);
 
     $page = Livewire::actingAs($admin)->test(ManageStaff::class);
     $page->call('edit', $ama->id)->set('role', 'admin')->set('phone', '021')->call('save')->assertHasNoErrors();
@@ -94,7 +94,7 @@ test('extra spaces around the details are removed, so a staff ID cannot be used 
     Livewire::actingAs(User::factory()->admin()->create())
         ->test(ManageStaff::class)
         ->call('create')
-        ->set('name', ' New Person ')->set('email', 'new@example.com')->set('phone', '020')->set('jobTitle', 'Analyst')
+        ->set('name', ' New Person ')->set('email', 'new@example.com')->set('phone', '020')->set('jobTitleId', jobTitle('Analyst'))
         ->set('staffId', ' AS-0002 ')
         ->call('save')
         ->assertHasErrors('staffId')
@@ -106,7 +106,7 @@ test('extra spaces around the details are removed, so a staff ID cannot be used 
 });
 
 test('an admin can change their own name, starting from their profile', function () {
-    $this->admin->update(['name' => 'Kwame Boateng', 'staff_id' => 'AS-0001', 'phone' => '020', 'job_title' => 'Team Lead']);
+    $this->admin->update(['name' => 'Kwame Boateng', 'staff_id' => 'AS-0001', 'phone' => '020', 'job_title_id' => jobTitle('Team Lead')]);
     $link = route('staff.index', ['edit' => $this->admin->id]);
 
     $this->actingAs($this->admin)->get(route('profile.edit'))->assertSee($link)->assertSee('Edit my details');

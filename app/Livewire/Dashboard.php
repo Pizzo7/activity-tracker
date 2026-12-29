@@ -111,10 +111,7 @@ class Dashboard extends Component
     }
 
     /**
-     * Runs every 30 seconds, so the numbers stay fresh. The bell is told to count again too.
+     * Runs every 30 seconds. The page then draws itself again, so the numbers stay fresh.
      */
-    public function refreshDashboard(): void
-    {
-        $this->dispatch('activities-changed');
-    }
+    public function refreshDashboard(): void {}
 }

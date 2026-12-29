@@ -18,7 +18,7 @@
         <p class="mt-0.5 truncate text-sm">{{ today()->format('l j F') }}</p>
     </div>
 
-    <livewire:pending-bell />
+    <livewire:notification-bell />
 
     <flux:dropdown position="bottom" align="end">
         <button type="button" class="top-bar-button p-1" aria-label="Your profile menu" data-test="profile-menu-button">

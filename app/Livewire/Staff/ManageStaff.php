@@ -4,9 +4,11 @@ namespace App\Livewire\Staff;
 
 use App\Concerns\ProfileValidationRules;
 use App\Concerns\RecordsAdminChanges;
+use App\Models\JobTitle;
 use App\Models\User;
 use App\Notifications\TemporaryPassword;
 use Flux\Flux;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
@@ -14,7 +16,9 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Throwable;
 
@@ -31,8 +35,18 @@ class ManageStaff extends Component
     // The columns an admin can change, with the words for the list of changes.
     private const COLUMNS = [
         'name' => 'name', 'email' => 'email', 'staff_id' => 'staff ID', 'phone' => 'phone',
-        'job_title' => 'job title', 'role' => 'role',
+        'job_title_id' => 'job title', 'role' => 'role',
     ];
+
+    // The search and the filters. They are kept in the page address, so a list can be shared as a link.
+    #[Url]
+    public string $search = '';
+
+    #[Url]
+    public string $withJobTitle = '';
+
+    #[Url]
+    public string $withRole = '';
 
     // Is the add/edit window open?
     public bool $showForm = false;
@@ -48,9 +62,13 @@ class ManageStaff extends Component
 
     public string $staffId = '';
 
+    // The staff ID stands next to every update a person made, so it is fixed after the first one.
+    #[Locked]
+    public bool $staffIdIsFixed = false;
+
     public string $phone = '';
 
-    public string $jobTitle = '';
+    public ?int $jobTitleId = null;
 
     public string $role = User::ROLE_SUPPORT;
 
@@ -82,14 +100,56 @@ class ManageStaff extends Component
     }
 
     /**
-     * Everyone with an account, A to Z.
+     * The people who match the search and the filters. Those who can log in come first, then A to Z.
      *
      * @return Collection<int, User>
      */
     #[Computed]
     public function people(): Collection
     {
-        return User::orderBy('name')->get();
+        return User::query()
+            ->with('jobTitle')
+            // when() adds a rule only if that filter was used.
+            ->when(trim($this->search), fn (Builder $query, string $words) => $query->whereAny(['name', 'staff_id', 'email', 'phone'], 'like', "%{$words}%"))
+            ->when($this->withJobTitle, fn (Builder $query, string $id) => $query->where('job_title_id', (int) $id))
+            ->when($this->withRole, fn (Builder $query, string $role) => $query->where('role', $role))
+            ->orderByDesc('is_active')
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * How many people there are without any search or filter.
+     */
+    #[Computed]
+    public function total(): int
+    {
+        return User::count();
+    }
+
+    /**
+     * The job titles to choose from.
+     *
+     * @return Collection<int, JobTitle>
+     */
+    #[Computed]
+    public function jobTitles(): Collection
+    {
+        return JobTitle::orderBy('name')->get();
+    }
+
+    /**
+     * Runs when the job titles change in their window. Nothing to do here: the page draws itself again.
+     */
+    #[On('job-titles-changed')]
+    public function refreshJobTitles(): void {}
+
+    /**
+     * Show everyone again.
+     */
+    public function clearFilters(): void
+    {
+        $this->reset('search', 'withJobTitle', 'withRole');
     }
 
     /**
@@ -97,7 +157,7 @@ class ManageStaff extends Component
      */
     public function create(): void
     {
-        $this->reset('userId', 'name', 'email', 'staffId', 'phone', 'jobTitle', 'role');
+        $this->reset('userId', 'name', 'email', 'staffId', 'staffIdIsFixed', 'phone', 'jobTitleId', 'role');
         $this->resetValidation();
         $this->showForm = true;
     }
@@ -113,8 +173,9 @@ class ManageStaff extends Component
         $this->name = $user->name;
         $this->email = $user->email;
         $this->staffId = $user->staff_id ?? '';
+        $this->staffIdIsFixed = $user->staff_id !== null && $user->activityUpdates()->exists();
         $this->phone = $user->phone ?? '';
-        $this->jobTitle = $user->job_title ?? '';
+        $this->jobTitleId = $user->job_title_id;
         $this->role = $user->role;
         $this->resetValidation();
         $this->showForm = true;
@@ -130,7 +191,6 @@ class ManageStaff extends Component
         $this->email = Str::lower(trim($this->email));
         $this->staffId = trim($this->staffId);
         $this->phone = trim($this->phone);
-        $this->jobTitle = trim($this->jobTitle);
 
         $this->validate($this->rules());
 
@@ -139,9 +199,9 @@ class ManageStaff extends Component
         $user->fill([
             'name' => $this->name,
             'email' => $this->email,
-            'staff_id' => $this->staffId,
+            'staff_id' => $this->staffIdIsFixed ? $user->staff_id : $this->staffId,
             'phone' => $this->phone,
-            'job_title' => $this->jobTitle,
+            'job_title_id' => $this->jobTitleId,
         ]);
 
         // Admins cannot change their own role, so there is always at least one admin.
@@ -268,7 +328,7 @@ class ManageStaff extends Component
             ...$this->profileRules($this->userId),
             'staffId' => ['required', 'string', 'max:30', Rule::unique('users', 'staff_id')->ignore($this->userId)],
             'phone' => ['required', 'string', 'max:20'],
-            'jobTitle' => ['required', 'string', 'max:100'],
+            'jobTitleId' => ['required', Rule::exists('job_titles', 'id')],
             'role' => ['required', Rule::in(array_keys(User::ROLES))],
         ];
     }

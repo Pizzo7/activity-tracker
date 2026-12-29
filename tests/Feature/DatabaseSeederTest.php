@@ -87,7 +87,7 @@ test('E: a person keeps their role, details and access, even after their email c
     $ama = User::firstWhere('email', 'ama@example.com');
     $ama->forceFill([
         'name' => 'Ama Mensah', 'email' => 'ama@company.test', 'staff_id' => 'AS-0900', 'phone' => '020 111 2222',
-        'job_title' => 'Team Lead', 'role' => User::ROLE_ADMIN, 'is_active' => false,
+        'job_title_id' => jobTitle('Team Lead'), 'role' => User::ROLE_ADMIN, 'is_active' => false,
     ])->save();
     $before = $ama->refresh()->getAttributes();
 

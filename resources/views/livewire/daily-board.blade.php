@@ -47,7 +47,7 @@
                     $previous = $this->previousUpdates->get($activity->id);
                 @endphp
 
-                <article id="activity-{{ $activity->id }}" wire:key="activity-{{ $activity->id }}" class="scroll-mt-topbar grid items-start gap-x-6 gap-y-3 py-4 lg:grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)_5.5rem]">
+                <article id="activity-{{ $activity->id }}" wire:key="activity-{{ $activity->id }}" class="points-out grid items-start gap-x-6 gap-y-3 py-4 lg:grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)_5.5rem]">
                     <div>
                         <h3 class="font-medium text-zinc-900 dark:text-white">
                             {{ $activity->title }}
@@ -74,6 +74,8 @@
                         @else
                             <p><x-no-update-yet :$activity :$previous :day="$this->day" /></p>
                         @endif
+                        {{-- Every update of this activity in the last 30 days --}}
+                        <a href="{{ route('reports.index', ['activity' => $activity->id, 'from' => today()->subDays(29)->toDateString(), 'to' => today()->toDateString()]) }}" wire:navigate class="mt-1 inline-block font-medium text-zinc-900 underline underline-offset-4 dark:text-white" aria-label="History of {{ $activity->title }}">History</a>
                     </div>
 
                     @if ($this->isOpen)
@@ -113,7 +115,7 @@
 
                     <div>
                         <p class="font-medium text-zinc-900 dark:text-white">{{ $update->user->name }}</p>
-                        <p class="mt-0.5">{{ $update->user->job_title }}</p>
+                        <p class="mt-0.5">{{ $update->user->jobTitle?->name }}</p>
                         <p class="mt-0.5 flex flex-wrap gap-x-3">
                             <span>{{ $update->user->staff_id }}</span>
                             <span>{{ $update->user->phone }}</span>

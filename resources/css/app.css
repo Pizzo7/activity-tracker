@@ -5,6 +5,7 @@
 @import './top-bar.css';
 @import './settings.css';
 @import './reports.css';
+@import './staff.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -341,4 +342,72 @@ select:focus[data-flux-control] {
 
 [data-flux-toast-dialog] {
     margin-top: 4.25rem;
+}
+
+/* A row of choices, such as "Last 7 days" or "Unread". The chosen one looks raised. */
+.choice-button {
+    padding: 0.375rem 0.75rem;
+    border-radius: 0.375rem;
+    color: var(--color-zinc-700);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.dark .choice-button {
+    color: var(--color-zinc-200);
+}
+
+.choice-button:hover {
+    color: var(--color-zinc-900);
+}
+
+.dark .choice-button:hover {
+    color: white;
+}
+
+.choice-button[aria-pressed='true'] {
+    background: white;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+    color: #05592f;
+    font-weight: 600;
+}
+
+.dark .choice-button[aria-pressed='true'] {
+    background: var(--color-zinc-900);
+    color: var(--color-done);
+}
+
+.choice-button:focus-visible {
+    outline: 2px solid var(--color-done);
+    outline-offset: 1px;
+}
+
+/* Room above it, so it does not end up right under the top bar. */
+.points-out {
+    scroll-margin-top: calc(var(--spacing-topbar) + 1.5rem);
+}
+
+/* The row that a link points to (its "#..." address) blinks three times, and then stays lightly marked. */
+.points-out:target {
+    border-radius: 0.375rem;
+    background: var(--points-out);
+    /* The colour reaches a little past the words. */
+    box-shadow: 0 0 0 0.625rem var(--points-out);
+    animation: point-out 700ms ease-in-out 3;
+
+    --points-out: color-mix(in srgb, var(--color-done) 10%, transparent);
+}
+
+@keyframes point-out {
+    50% {
+        --points-out: color-mix(in srgb, var(--color-done) 32%, transparent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .points-out:target {
+        animation: none;
+    }
 }

@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EndIdleSession
 {
     // What pages do by themselves, without anybody touching them.
-    private const AUTOMATIC = ['refreshBoard', 'refreshDashboard', '__dispatch'];
+    private const AUTOMATIC = ['refreshBoard', 'refreshDashboard', 'refreshBell', '__dispatch'];
 
     private const LAST_USED = 'last_used_at';
 

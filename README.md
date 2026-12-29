@@ -128,6 +128,8 @@ This checks the code style and the types, then runs the tests.
 - **activities**: the kinds of work, such as "Check SMS gateway connectivity".
 - **activity_updates**: one row for every update, with the activity, the person, the day it belongs to, the status and the remark.
 - **users**: the staff, with their staff ID, phone, job title and role.
+- **notifications**: one row for each person who gets one (the standard Laravel table).
+- **job_titles**: the list of job titles that an admin keeps. A job title says what someone does; the role (admin or support staff) decides what they can do in the app.
 
 The status of an activity on a day is not stored anywhere. It is worked out from the last update of that day, so the status and the history can never disagree.
 
@@ -137,6 +139,9 @@ The status of an activity on a day is not stored anywhere. It is worked out from
 - **Activities are shared, not assigned.** Work passes between shifts, so it must not wait for one person to come back.
 - **Pending work never disappears.** It is carried to the next day, however old it is. If an admin switches off an activity that is still pending, it stays on the board, marked "Switched off", until someone finishes it.
 - **Only you know your password.** A new person gets a temporary password by email. It works for 3 days, and they must choose their own before they can open any page. So an update really comes from the person whose name is on it.
+- **A staff ID is fixed after the first update.** It stands next to every update in the history, so changing it later would confuse old reports. Until then, an admin can correct a mistake.
+- **An update can never be deleted or changed.** A mistake is corrected with a new update, so the history shows what really happened. Notifications can be deleted, because they only point to an update.
+- **Not every update sends a notification.** Colleagues hear only when work is left pending, when pending work is finished, and when an activity is added.
 - **Nothing with history is deleted.** Activities and staff are switched off instead, so old reports stay complete.
 - **Only admins change names.** The name shows who did the work, so staff can change only their own phone number.
 - **The app warns before a mistake.** A page left open overnight moves to the new day before it saves. If a colleague updated the same activity while the form was open, the app says so first.

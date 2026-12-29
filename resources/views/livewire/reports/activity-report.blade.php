@@ -33,17 +33,25 @@
             {{-- Quick periods --}}
             <div class="grid w-full grid-cols-2 gap-1 rounded-lg bg-zinc-100 p-1 sm:flex sm:w-auto dark:bg-zinc-700" role="group" aria-label="Quick periods">
                 @foreach ($this->periods as $name => $period)
-                    <button type="button" wire:click="choosePeriod('{{ $name }}')" aria-pressed="{{ $period === ['from' => $from, 'to' => $to] ? 'true' : 'false' }}" class="period-button">{{ $name }}</button>
+                    <button type="button" wire:click="choosePeriod('{{ $name }}')" aria-pressed="{{ $period === ['from' => $from, 'to' => $to] ? 'true' : 'false' }}" class="choice-button">{{ $name }}</button>
                 @endforeach
             </div>
         </div>
 
         {{-- Filters. The results change as soon as one of them changes. --}}
-        <div class="mt-5 grid grid-cols-2 gap-x-3 gap-y-4 lg:grid-cols-[1fr_1fr_1.5fr_1.1fr_1fr]">
-            <flux:input type="date" label="From" wire:model.live="from" />
-            <flux:input type="date" label="To" wire:model.live="to" />
+        <div class="mt-5 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 xl:grid-cols-[1.7fr_1fr_1fr_1.3fr_1.1fr_0.9fr]">
+            <div class="max-sm:col-span-2">
+                <flux:input type="search" label="Search" icon="magnifying-glass" placeholder="Remark, name or staff ID" wire:model.live.debounce.300ms="search" />
+            </div>
 
-            <div class="max-lg:col-span-2">
+            <div class="max-sm:col-span-2">
+                <flux:input type="date" label="From" wire:model.live="from" />
+            </div>
+            <div class="max-sm:col-span-2">
+                <flux:input type="date" label="To" wire:model.live="to" />
+            </div>
+
+            <div class="max-sm:col-span-2">
                 <flux:select label="Activity" wire:model.live="activity">
                     <flux:select.option value="">All activities</flux:select.option>
                     @foreach ($this->activities as $option)
@@ -67,7 +75,7 @@
             </flux:select>
         </div>
 
-        @if ($activity || $person || $status)
+        @if ($search || $activity || $person || $status)
             <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="clearFilters" class="mt-3">Clear filters</flux:button>
         @endif
 

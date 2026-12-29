@@ -4,6 +4,7 @@ use App\Livewire\Activities\ManageActivities;
 use App\Livewire\Auth\ChoosePassword;
 use App\Livewire\DailyBoard;
 use App\Livewire\Dashboard;
+use App\Livewire\Notifications;
 use App\Livewire\Reports\ActivityReport;
 use App\Livewire\Staff\ManageStaff;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,9 @@ Route::middleware(['auth', 'verified', 'own-password'])->group(function () {
 
     // Search and download the history of updates.
     Route::livewire('reports', ActivityReport::class)->name('reports.index');
+
+    // What colleagues did. Everyone sees only their own notifications.
+    Route::livewire('notifications', Notifications::class)->name('notifications.index');
 
     // Admins only (the permissions are defined in AppServiceProvider).
     Route::livewire('activities', ManageActivities::class)

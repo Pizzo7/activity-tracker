@@ -96,3 +96,12 @@ test('the page shows who changed what', function () {
     ]);
     $page->assertSee(['Recent changes', 'Switched off "Review all logs"', 'Kwame Boateng']);
 });
+
+test('activities can be searched by title and description', function () {
+    Activity::create(['title' => 'Check backup', 'description' => 'Look at the night report.']);
+    Activity::create(['title' => 'Count SMS']);
+
+    Livewire::actingAs(User::factory()->admin()->create())->test(ManageActivities::class)
+        ->set('search', 'NIGHT')->assertSee('Check backup')->assertDontSee('Count SMS')
+        ->set('search', 'server')->assertSee('No activity matches your search.');
+});

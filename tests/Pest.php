@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\JobTitle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +48,12 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * The id of a job title. It is added when it is not there yet.
+ */
+function jobTitle(string $name): int
+{
+    return JobTitle::firstOrCreate(['name' => $name])->id;
 }

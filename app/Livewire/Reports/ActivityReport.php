@@ -39,6 +39,9 @@ class ActivityReport extends Component
     public string $to = '';
 
     #[Url]
+    public string $search = '';
+
+    #[Url]
     public string $activity = '';
 
     #[Url]
@@ -98,11 +101,11 @@ class ActivityReport extends Component
     }
 
     /**
-     * Show everyone, every activity and every status again. The dates stay the same.
+     * Empty the search and show everyone, every activity and every status again. The dates stay the same.
      */
     public function clearFilters(): void
     {
-        $this->reset('activity', 'person', 'status');
+        $this->reset('search', 'activity', 'person', 'status');
         $this->resetPage();
     }
 
@@ -156,15 +159,15 @@ class ActivityReport extends Component
 
     /**
      * The days when an activity was on the list but nobody updated it, newest day first.
-     * Today is left out, because it is not over. When the report is about one person
-     * or one status, it is about their updates, so this list is empty.
+     * Today is left out, because it is not over. When the report is about certain updates
+     * (a search, one person or one status), this list is empty.
      *
      * @return list<array{title: string, days: list<string>}>
      */
     #[Computed]
     public function missed(): array
     {
-        if ($this->person || $this->status) {
+        if ($this->search || $this->person || $this->status) {
             return [];
         }
 
@@ -241,7 +244,7 @@ class ActivityReport extends Component
             $this->writeRow($file, ['Day', 'Updated at', 'Activity', 'Status', 'Remark', 'Name', 'Staff ID', 'Job title', 'Phone']);
 
             // lazy() reads a few hundred rows at a time, so a big report does not fill the memory.
-            foreach ($this->results()->with(['activity', 'user'])->orderBy('work_date')->orderBy('id')->lazy(500) as $update) {
+            foreach ($this->results()->with(['activity', 'user.jobTitle'])->orderBy('work_date')->orderBy('id')->lazy(500) as $update) {
                 $this->writeRow($file, [
                     $update->work_date->toDateString(),
                     $update->created_at?->format('Y-m-d H:i') ?? '',
@@ -250,7 +253,7 @@ class ActivityReport extends Component
                     $update->remark ?? '',
                     $update->user->name,
                     $update->user->staff_id ?? '',
-                    $update->user->job_title ?? '',
+                    $update->user->jobTitle->name ?? '',
                     $update->user->phone ?? '',
                 ]);
             }
@@ -270,6 +273,11 @@ class ActivityReport extends Component
         return ActivityUpdate::query()
             ->betweenDates($this->from, $this->to)
             // when() adds a rule only if that filter was chosen.
+            ->when(trim($this->search), fn (Builder $query, string $words) => $query->where(fn (Builder $query) => $query
+                ->whereLike('remark', "%{$words}%")
+                ->orWhereRelation('activity', 'title', 'like', "%{$words}%")
+                ->orWhereRelation('user', 'name', 'like', "%{$words}%")
+                ->orWhereRelation('user', 'staff_id', 'like', "%{$words}%")))
             ->when($this->activity, fn (Builder $query, string $id) => $query->where('activity_id', (int) $id))
             ->when($this->person, fn (Builder $query, string $id) => $query->where('user_id', (int) $id))
             ->when(ActivityStatus::tryFrom($this->status), fn (Builder $query, ActivityStatus $status) => $query->where('status', $status));

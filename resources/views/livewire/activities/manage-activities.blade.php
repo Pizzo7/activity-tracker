@@ -4,12 +4,13 @@
 
 <section class="mx-auto w-full max-w-6xl">
     <x-page-header title="Activities" description="The checklist that appears on the daily board every day.">
+        <flux:input type="search" icon="magnifying-glass" aria-label="Search activities" placeholder="Search activities" wire:model.live.debounce.300ms="search" class="w-60" />
         <flux:button variant="primary" icon="plus" wire:click="create">Add activity</flux:button>
     </x-page-header>
 
     @if ($this->activities->isEmpty())
         <p class="mt-10 rounded-xl border border-dashed border-zinc-300 p-10 text-center text-zinc-600 dark:border-zinc-600 dark:text-zinc-300">
-            No activities yet. Add the first one to start the daily checklist.
+            {{ $search === '' ? 'No activities yet. Add the first one to start the daily checklist.' : 'No activity matches your search.' }}
         </p>
     @endif
 

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\JobTitle;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -76,7 +77,7 @@ class UserSeeder extends Seeder
             'email' => $email,
             'staff_id' => $staffId,
             'phone' => $phone,
-            'job_title' => $jobTitle,
+            'job_title_id' => JobTitle::firstOrCreate(['name' => $jobTitle])->id,
             'password' => $password, // hashed automatically by the model
         ]);
 

@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Actions\TellTheTeam;
 use App\Concerns\ChecksDates;
 use App\Enums\ActivityStatus;
 use App\Models\Activity;
@@ -125,7 +126,7 @@ class DailyBoard extends Component
     {
         return ActivityUpdate::query()
             ->onDate($this->date)
-            ->with(['user', 'activity'])
+            ->with(['user.jobTitle', 'activity'])
             ->orderByDesc('id')
             ->get();
     }
@@ -136,7 +137,6 @@ class DailyBoard extends Component
     public function refreshBoard(): void
     {
         $this->moveToNewDay();
-        $this->dispatch('activities-changed');
     }
 
     /**
@@ -181,7 +181,7 @@ class DailyBoard extends Component
             'remark.required' => 'Say why it is still pending, so the next person can continue.',
         ]);
 
-        ActivityUpdate::create([
+        $update = ActivityUpdate::create([
             'activity_id' => $activity->id,
             'user_id' => Auth::id(), // taken from the login, never from the form
             'work_date' => $this->date,
@@ -189,8 +189,9 @@ class DailyBoard extends Component
             'remark' => $this->remark ?: null,
         ]);
 
+        app(TellTheTeam::class)->aboutUpdate($update);
+
         $this->showForm = false;
-        $this->dispatch('activities-changed');
 
         Flux::toast(variant: 'success', heading: 'Update saved', text: "{$activity->title} is now marked ".Str::lower(ActivityStatus::from($this->status)->label()).'.');
     }

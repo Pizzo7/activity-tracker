@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Concerns\ProfileValidationRules;
+use App\Models\JobTitle;
 use App\Models\User;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -63,6 +64,7 @@ class CreateAdmin extends Command
         }
 
         $admin = new User($answers);
+        $admin->job_title_id = JobTitle::firstOrCreate(['name' => $answers['job_title']])->id;
         $admin->role = User::ROLE_ADMIN; // not fillable on purpose, so it is set here
         $admin->email_verified_at = now(); // the person at the keyboard knows the address
         $admin->save();

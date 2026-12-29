@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Actions;
+
+use App\Enums\ActivityStatus;
+use App\Models\Activity;
+use App\Models\ActivityUpdate;
+use App\Models\User;
+use App\Notifications\ActivityNews;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Notification;
+
+/**
+ * Decides which news the team gets. Not every update is news, or people would stop reading them:
+ * only work that is left pending, pending work that is finished, and a new activity.
+ */
+class TellTheTeam
+{
+    // Old notifications are removed by themselves after this many days.
+    public const DAYS_KEPT = 30;
+
+    public function aboutUpdate(ActivityUpdate $update): void
+    {
+        $name = $update->user->name;
+
+        if ($update->status === ActivityStatus::Pending) {
+            // Opens today's board, because that is where the next person continues.
+            $this->tell($update->user, new ActivityNews($update->activity, "{$name} left this pending", $update->remark));
+        } elseif ($this->wasPendingBefore($update)) {
+            $this->tell($update->user, new ActivityNews($update->activity, "{$name} finished this", $update->remark, $update->work_date->toDateString()));
+        }
+    }
+
+    public function aboutNewActivity(Activity $activity, User $admin): void
+    {
+        $this->tell($admin, new ActivityNews($activity, "{$admin->name} added this activity", $activity->description));
+    }
+
+    private function wasPendingBefore(ActivityUpdate $update): bool
+    {
+        return ActivityUpdate::where('activity_id', $update->activity_id)
+            ->where('id', '<', $update->id)
+            ->latest('work_date')
+            ->latest('id')
+            ->first()?->status === ActivityStatus::Pending;
+    }
+
+    /**
+     * Send it to everyone who can log in, except the person who did it.
+     */
+    private function tell(User $author, ActivityNews $news): void
+    {
+        DatabaseNotification::where('created_at', '<', now()->subDays(self::DAYS_KEPT))->delete();
+
+        Notification::send(User::where('is_active', true)->whereKeyNot($author->id)->get(), $news);
+    }
+}

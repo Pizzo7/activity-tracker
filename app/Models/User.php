@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -23,7 +24,8 @@ use SensitiveParameter;
  * @property string $email
  * @property string|null $staff_id
  * @property string|null $phone
- * @property string|null $job_title
+ * @property int|null $job_title_id
+ * @property-read JobTitle|null $jobTitle
  * @property string $role
  * @property bool $is_active
  * @property CarbonInterface|null $email_verified_at
@@ -38,7 +40,7 @@ use SensitiveParameter;
  */
 // NOTE: 'role' and 'is_active' are deliberately NOT in this list. If they were, someone could
 // make themselves an admin by adding a hidden field to a form. They are set in code only.
-#[Fillable(['name', 'email', 'password', 'staff_id', 'phone', 'job_title'])]
+#[Fillable(['name', 'email', 'password', 'staff_id', 'phone', 'job_title_id'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -82,6 +84,16 @@ class User extends Authenticatable implements MustVerifyEmail
             'is_active' => 'boolean',
             'temporary_password_until' => 'datetime',
         ];
+    }
+
+    /**
+     * What this person does in the organisation.
+     *
+     * @return BelongsTo<JobTitle, $this>
+     */
+    public function jobTitle(): BelongsTo
+    {
+        return $this->belongsTo(JobTitle::class);
     }
 
     /**

@@ -128,3 +128,17 @@ test('the report lists the days when nobody updated an activity', function () {
     // Asking about one person or one status is about their updates, so the list is not shown.
     $report->set('person', (string) $this->ama->id)->assertDontSee('Days without an update');
 });
+
+test('results can be searched by remark, activity, name and staff ID', function (string $words, string $found, string $hidden) {
+    Livewire::actingAs($this->ama)
+        ->test(ActivityReport::class)
+        ->set('from', '2026-12-01')
+        ->set('search', $words)
+        ->assertSee($found)
+        ->assertDontSee($hidden);
+})->with([
+    'a remark' => ['waiting for', 'Waiting for export', 'No errors found'],
+    'an activity' => ['review', 'No errors found', 'Waiting for export'],
+    'a name' => ['mensah', 'No errors found', 'Waiting for export'],
+    'a staff ID' => ['AS-0002', 'Waiting for export', 'No errors found'],
+]);
