@@ -4,6 +4,8 @@ A web app for an applications support team. People with the same job title share
 
 **[Open the live site](https://activity-tracker-production-5ff996e3.up.railway.app)** (the login details are shared privately)
 
+**[Watch the demo video](https://drive.google.com/file/d/1Gfx7F2TGX0f-ilAHM8abFVDPI6AN3647/view?usp=sharing)** (3 minutes, with captions and no sound)
+
 ![The daily board, with a filter, a search and the status of each activity](docs/images/daily-board.webp)
 
 The [technical documentation](docs/technical-documentation.md) explains the problem, the requirements, the architecture, the database, the design decisions, how each feature works, the security and the known limits.
