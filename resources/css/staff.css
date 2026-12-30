@@ -42,3 +42,17 @@
         grid-area: auto;
     }
 }
+
+/* The numbers of people and activities: they look like text until someone points at them. */
+.quiet-link {
+    color: var(--color-zinc-700);
+    text-underline-offset: 4px;
+}
+
+.quiet-link:hover {
+    text-decoration: underline;
+}
+
+.dark .quiet-link {
+    color: var(--color-zinc-200);
+}

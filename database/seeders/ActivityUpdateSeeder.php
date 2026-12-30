@@ -23,51 +23,111 @@ class ActivityUpdateSeeder extends Seeder
      */
     private const REMARKS = [
         ActivitySeeder::SMS_COUNT => [
-            'done' => ['Counts matched: # in both places.', 'Difference of 12 found and explained: test messages. Total #.', 'Matched after refreshing the report: #.'],
-            'pending' => ['The log export is still running.', 'The platform shows # but the logs show fewer. Checking with the vendor.'],
+            'done' => [
+                'Counts matched: # in both places.',
+                'Difference of 12 found and explained: test messages. Total #.',
+                'Matched after refreshing the report: #.',
+            ],
+            'pending' => [
+                'The log export is still running.',
+                'The platform shows # but the logs show fewer. Checking with the vendor.',
+            ],
         ],
         ActivitySeeder::ERROR_LOGS => [
-            'done' => ['No critical errors.', 'Two timeouts found, both recovered by themselves.', 'One repeated warning reported to the developers.'],
+            'done' => [
+                'No critical errors.',
+                'Two timeouts found, both recovered by themselves.',
+                'One repeated warning reported to the developers.',
+            ],
             'pending' => ['Vendor is still sending the logs.', 'Found an unknown error. Waiting for the developers.'],
         ],
         ActivitySeeder::BACKUP => [
-            'done' => ['Backup finished with no errors.', 'Finished 20 minutes later than usual, no errors.', 'Finished and a test restore worked.'],
+            'done' => [
+                'Backup finished with no errors.',
+                'Finished 20 minutes later than usual, no errors.',
+                'Finished and a test restore worked.',
+            ],
             'pending' => ['The backup is still running.', 'The backup stopped halfway. Started again.'],
         ],
         ActivitySeeder::GATEWAY => [
-            'done' => ['Gateway reachable. No timeouts.', 'One short timeout, normal again after a minute.', 'Reachable, average response under 1 second.'],
+            'done' => [
+                'Gateway reachable. No timeouts.',
+                'One short timeout, normal again after a minute.',
+                'Reachable, average response under 1 second.',
+            ],
             'pending' => ['Some timeouts seen. Watching it.', 'One route is down. The network has been told.'],
         ],
         ActivitySeeder::RECONCILE => [
-            'done' => ['Totals match the daily report.', 'Matched after adding two late transactions.', 'Matched: # transactions.'],
+            'done' => [
+                'Totals match the daily report.',
+                'Matched after adding two late transactions.',
+                'Matched: # transactions.',
+            ],
             'pending' => ['The daily report has not arrived yet.', 'A small difference. Asked finance to check.'],
         ],
         ActivitySeeder::PAYMENTS => [
-            'done' => ['All responses under 2 seconds.', 'Slow for ten minutes this morning, normal now.', 'No slow responses.'],
+            'done' => [
+                'All responses under 2 seconds.',
+                'Slow for ten minutes this morning, normal now.',
+                'No slow responses.',
+            ],
             'pending' => ['Responses are slow. Provider has been called.', 'The monitoring page does not open.'],
         ],
         ActivitySeeder::JOBS => [
-            'done' => ['All jobs finished on time.', 'One job failed and worked after a restart.', 'All jobs finished. The report job took longer than usual.'],
+            'done' => [
+                'All jobs finished on time.',
+                'One job failed and worked after a restart.',
+                'All jobs finished. The report job took longer than usual.',
+            ],
             'pending' => ['The invoice job is still running.', 'One job fails again after a restart.'],
         ],
         ActivitySeeder::SERVERS => [
-            'done' => ['All servers are within the limits.', 'Old logs removed from one server. Space is fine again.', 'Memory was high on one server, normal after a restart.'],
-            'pending' => ['One server has little space left. Cleaning up.', 'Memory stays high on one server. Investigating.'],
+            'done' => [
+                'All servers are within the limits.',
+                'Old logs removed from one server. Space is fine again.',
+                'Memory was high on one server, normal after a restart.',
+            ],
+            'pending' => [
+                'One server has little space left. Cleaning up.',
+                'Memory stays high on one server. Investigating.',
+            ],
         ],
         ActivitySeeder::FAILED_SMS => [
-            'done' => ['Normal level: mostly wrong numbers.', 'A few more than usual on one network, solved now.', 'Nothing unusual. # messages checked.'],
-            'pending' => ['Many failures on one network. Waiting for their answer.', 'The failure report is incomplete. Asked for a new one.'],
+            'done' => [
+                'Normal level: mostly wrong numbers.',
+                'A few more than usual on one network, solved now.',
+                'Nothing unusual. # messages checked.',
+            ],
+            'pending' => [
+                'Many failures on one network. Waiting for their answer.',
+                'The failure report is incomplete. Asked for a new one.',
+            ],
         ],
         ActivitySeeder::PORTALS => [
-            'done' => ['All portals open and sign-in works.', 'All fine. One portal was a little slow.', 'All portals checked with the test account.'],
-            'pending' => ['One portal shows an error after sign-in.', 'The test account is locked. Asked for a reset.'],
+            'done' => [
+                'All portals open and sign-in works.',
+                'All fine. One portal was a little slow.',
+                'All portals checked with the test account.',
+            ],
+            'pending' => [
+                'One portal shows an error after sign-in.',
+                'The test account is locked. Asked for a reset.',
+            ],
         ],
         ActivitySeeder::CERTIFICATES => [
-            'done' => ['No certificate expires within 30 days.', 'One certificate renewed today.', 'All certificates are valid.'],
+            'done' => [
+                'No certificate expires within 30 days.',
+                'One certificate renewed today.',
+                'All certificates are valid.',
+            ],
             'pending' => ['One certificate expires soon. Renewal requested.', 'Waiting for the new certificate.'],
         ],
         ActivitySeeder::TICKETS => [
-            'done' => ['All new tickets answered.', 'Three tickets closed, none older than 24 hours.', 'Two tickets passed to the developers, the rest closed.'],
+            'done' => [
+                'All new tickets answered.',
+                'Three tickets closed, none older than 24 hours.',
+                'Two tickets passed to the developers, the rest closed.',
+            ],
             'pending' => ['One customer still has to answer.', 'Two tickets need help from the developers.'],
         ],
     ];
@@ -126,7 +186,13 @@ class ActivityUpdateSeeder extends Seeder
                 // Esi is the only systems administrator, so she does that work in both shifts.
                 [$morning, $afternoon] = in_array($title, ActivitySeeder::SYSTEMS_WORK, true) ? ['esi', 'esi'] : $shifts;
                 $chance = $this->number("{$title} {$daysAgo}", 100);
-                $time = CarbonImmutable::today()->subDays($daysAgo)->setTime(7, 40)->addMinutes($position * 17 + $chance % 12);
+                $time = CarbonImmutable::today()
+                    ->subDays($daysAgo)
+                    ->setTime(7, 40)
+                    ->addMinutes($position * 17 + $chance % 12);
+
+                $remark = $this->remark($title, 'done', $daysAgo);
+                $problem = $this->remark($title, 'pending', $daysAgo);
 
                 if (isset($leftPending[$title])) {
                     $this->add($title, $morning, ActivityStatus::Done, 'Finished what was left from yesterday. All good now.', $time);
@@ -134,15 +200,21 @@ class ActivityUpdateSeeder extends Seeder
                 } elseif ($chance < 4) {
                     continue; // forgotten that day
                 } elseif ($chance < 16) {
-                    $this->add($title, $morning, ActivityStatus::Pending, $this->remark($title, 'pending', $daysAgo), $time);
-                    $this->add($title, $afternoon, ActivityStatus::Done, ($morning === $afternoon ? 'Checked again. ' : 'Taken over from the morning shift. ').$this->remark($title, 'done', $daysAgo), $time->addHours(5));
+                    $this->add($title, $morning, ActivityStatus::Pending, $problem, $time);
+                    $opening = $morning === $afternoon ? 'Checked again. ' : 'Taken over from the morning shift. ';
+                    $this->add($title, $afternoon, ActivityStatus::Done, $opening.$remark, $time->addHours(5));
                 } elseif ($chance < 20 && $daysAgo > 2) {
-                    $this->add($title, $afternoon, ActivityStatus::Pending, $this->remark($title, 'pending', $daysAgo), $time->addHours(7));
+                    $this->add($title, $afternoon, ActivityStatus::Pending, $problem, $time->addHours(7));
                     $leftPending[$title] = true;
                 } else {
                     // The team lead helps out once in a while.
-                    $person = $chance > 94 ? 'admin' : ($position % 3 === 2 ? $afternoon : $morning);
-                    $this->add($title, $person, ActivityStatus::Done, $this->remark($title, 'done', $daysAgo), $person === $afternoon ? $time->addHours(6) : $time);
+                    $person = match (true) {
+                        $chance > 94 => 'admin',
+                        $position % 3 === 2 => $afternoon,
+                        default => $morning,
+                    };
+                    $when = $person === $afternoon ? $time->addHours(6) : $time;
+                    $this->add($title, $person, ActivityStatus::Done, $remark, $when);
                 }
             }
         }

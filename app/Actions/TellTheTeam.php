@@ -25,13 +25,16 @@ class TellTheTeam
     public function aboutUpdate(ActivityUpdate $update): void
     {
         $name = $update->user->name;
+        $activity = $update->activity;
 
         if ($update->status === ActivityStatus::Pending) {
             // Opens today's board, because that is where the next person continues.
-            $this->tell($update->activity, $update->user, new ActivityNews($update->activity, "{$name} left this pending", $update->remark));
+            $news = new ActivityNews($activity, "{$name} left this pending", $update->remark);
+            $this->tell($activity, $update->user, $news);
         } elseif ($this->wasPendingBefore($update)) {
             $day = $update->work_date->toDateString();
-            $this->tell($update->activity, $update->user, new ActivityNews($update->activity, "{$name} finished this", $update->remark, $day));
+            $news = new ActivityNews($activity, "{$name} finished this", $update->remark, $day);
+            $this->tell($activity, $update->user, $news);
         }
     }
 
@@ -40,7 +43,8 @@ class TellTheTeam
      */
     public function aboutNewActivity(Activity $activity, User $admin): void
     {
-        $this->tell($activity, $admin, new ActivityNews($activity, "{$admin->name} added this activity", $activity->description));
+        $news = new ActivityNews($activity, "{$admin->name} added this activity", $activity->description);
+        $this->tell($activity, $admin, $news);
     }
 
     /**

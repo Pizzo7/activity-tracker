@@ -292,7 +292,10 @@ class DailyBoard extends Component
             $this->lastSeenUpdateId = $this->lastUpdateOf($this->activityId)?->id;
 
             $newDay = $this->day()->format('l j F');
-            $this->addError('notice', "A new day has started. This will be saved for {$newDay}. Press Save again if that is right.");
+            $this->addError(
+                'notice',
+                "A new day has started. This will be saved for {$newDay}. Press Save again if that is right.",
+            );
         }
 
         return true;
@@ -312,7 +315,11 @@ class DailyBoard extends Component
         $this->lastSeenUpdateId = $last->id;
 
         $time = $last->created_at?->format('H:i');
-        $this->addError('notice', "{$last->user->name} marked this {$last->status->value} at {$time}. Press Save again if your update is still right.");
+        $this->addError(
+            'notice',
+            "{$last->user->name} marked this {$last->status->value} at {$time}. "
+                .'Press Save again if your update is still right.',
+        );
 
         return true;
     }

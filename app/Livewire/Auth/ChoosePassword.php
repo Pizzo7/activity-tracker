@@ -61,7 +61,10 @@ class ChoosePassword extends Component
         session()->regenerate();
 
         // The next page shows this message (see the sidebar layout).
-        session()->flash('success', ['heading' => 'Welcome, your account is ready', 'text' => 'Use your new password the next time you sign in.']);
+        session()->flash('success', [
+            'heading' => 'Welcome, your account is ready',
+            'text' => 'Use your new password the next time you sign in.',
+        ]);
 
         $this->redirectIntended(route('dashboard'));
     }

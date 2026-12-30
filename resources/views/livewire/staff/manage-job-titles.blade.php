@@ -27,10 +27,14 @@
 
                         {{-- The numbers open the list of these people or activities. --}}
                         <p class="job-title-people text-sm">
-                            <a href="{{ route('staff.index', ['withJobTitle' => $jobTitle->id]) }}" wire:navigate class="text-zinc-700 underline-offset-4 hover:underline dark:text-zinc-200">{{ $jobTitle->users_count }} {{ Str::plural('person', $jobTitle->users_count) }}</a>
+                            <a href="{{ route('staff.index', ['withJobTitle' => $jobTitle->id]) }}" wire:navigate class="quiet-link">
+                                {{ $jobTitle->users_count }} {{ Str::plural('person', $jobTitle->users_count) }}
+                            </a>
                         </p>
                         <p class="job-title-activities text-sm">
-                            <a href="{{ route('activities.index', ['jobTitle' => $jobTitle->id]) }}" wire:navigate class="text-zinc-700 underline-offset-4 hover:underline dark:text-zinc-200">{{ $jobTitle->activities_count }} {{ Str::plural('activity', $jobTitle->activities_count) }}</a>
+                            <a href="{{ route('activities.index', ['jobTitle' => $jobTitle->id]) }}" wire:navigate class="quiet-link">
+                                {{ $jobTitle->activities_count }} {{ Str::plural('activity', $jobTitle->activities_count) }}
+                            </a>
                         </p>
 
                         <div class="job-title-buttons flex gap-1">

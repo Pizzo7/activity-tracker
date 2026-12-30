@@ -13,7 +13,6 @@ use App\Models\LogEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -161,11 +160,7 @@ class ActivityReport extends Component
 
         $lastDay = min($this->to, CarbonImmutable::yesterday()->toDateString());
 
-        $updatedDays = ActivityUpdate::query()
-            ->betweenDates($this->from, $this->to)
-            ->get(['activity_id', 'work_date'])
-            ->groupBy('activity_id')
-            ->map(fn (Collection $updates): array => $updates->map(fn (ActivityUpdate $update): string => $update->work_date->toDateString())->all());
+        $updatedDays = $this->updatedDays();
 
         $activities = Activity::query()
             ->visibleTo(Auth::user())
@@ -177,7 +172,7 @@ class ActivityReport extends Component
         $missed = [];
 
         foreach ($activities as $activity) {
-            $days = array_diff($activity->daysOnList($this->from, $lastDay), $updatedDays->get($activity->id, []));
+            $days = array_diff($activity->daysOnList($this->from, $lastDay), $updatedDays[$activity->id] ?? []);
 
             if ($days !== []) {
                 $missed[] = ['id' => $activity->id, 'title' => $activity->title, 'days' => array_values($days)];
@@ -185,6 +180,26 @@ class ActivityReport extends Component
         }
 
         return $missed;
+    }
+
+    /**
+     * The days on which each activity was updated, with the number of the activity as the key.
+     *
+     * @return array<int, list<string>>
+     */
+    private function updatedDays(): array
+    {
+        $days = [];
+
+        $updates = ActivityUpdate::query()
+            ->betweenDates($this->from, $this->to)
+            ->get(['activity_id', 'work_date']);
+
+        foreach ($updates as $update) {
+            $days[$update->activity_id][] = $update->work_date->toDateString();
+        }
+
+        return $days;
     }
 
     /**
@@ -223,7 +238,8 @@ class ActivityReport extends Component
             ->when(trim($this->search), $this->contains(...))
             ->when(
                 $this->jobTitle,
-                fn (Builder $query, string $choice) => $query->whereRelation('activity', fn (Builder $activity) => $activity->ofJobTitle($choice)),
+                fn (Builder $query, string $choice) => $query
+                    ->whereRelation('activity', fn (Builder $activity) => $activity->ofJobTitle($choice)),
             )
             ->when(
                 ActivityStatus::tryFrom($this->status),

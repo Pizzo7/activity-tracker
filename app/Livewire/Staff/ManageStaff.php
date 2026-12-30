@@ -261,7 +261,9 @@ class ManageStaff extends Component
 
         $this->showSuccess(
             $user->is_active ? 'Login switched on' : 'Login switched off',
-            $user->is_active ? "{$user->name} can log in again." : "{$user->name} can no longer log in. Their history is kept.",
+            $user->is_active
+                ? "{$user->name} can log in again."
+                : "{$user->name} can no longer log in. Their history is kept.",
         );
     }
 

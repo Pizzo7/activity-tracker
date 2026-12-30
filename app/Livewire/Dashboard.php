@@ -84,7 +84,10 @@ class Dashboard extends Component
     {
         return [
             'total' => User::where('is_active', true)->count(),
-            'withUpdates' => ActivityUpdate::visibleTo(Auth::user())->onDate(today()->toDateString())->distinct()->count('user_id'),
+            'withUpdates' => ActivityUpdate::visibleTo(Auth::user())
+                ->onDate(today()->toDateString())
+                ->distinct()
+                ->count('user_id'),
         ];
     }
 

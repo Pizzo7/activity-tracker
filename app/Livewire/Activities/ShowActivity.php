@@ -119,9 +119,10 @@ class ShowActivity extends Component
     private function pageBefore(): string
     {
         $previous = url()->previous();
-        $isAnotherPageOfTheApp = Str::startsWith($previous, url('/').'/') && Str::before($previous, '?') !== url()->current();
+        $isInTheApp = Str::startsWith($previous, url('/').'/');
+        $isThisPage = Str::before($previous, '?') === url()->current();
 
-        return $isAnotherPageOfTheApp ? $previous : route('board');
+        return $isInTheApp && ! $isThisPage ? $previous : route('board');
     }
 
     /**

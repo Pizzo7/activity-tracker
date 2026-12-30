@@ -10,7 +10,10 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class WriteActivityCsv
 {
-    private const COLUMNS = ['Day', 'Updated at', 'Activity', 'Category', 'Status', 'Remark', 'Name', 'Staff ID', 'Job title', 'Phone'];
+    private const COLUMNS = [
+        'Day', 'Updated at', 'Activity', 'Category', 'Status', 'Remark',
+        'Name', 'Staff ID', 'Job title', 'Phone',
+    ];
 
     // These three bytes tell Excel the file is UTF-8, so names with accents look right.
     private const UTF8_MARK = "\xEF\xBB\xBF";

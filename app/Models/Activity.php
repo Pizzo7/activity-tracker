@@ -191,6 +191,8 @@ class Activity extends Model
                 ->where('created_at', '<', $nextDay)
                 ->where(fn (Builder $query) => $query->active()->orWhere('switched_off_at', '>=', $nextDay)))
             ->orWhereHas('updates', fn (Builder $updates) => $updates->onDate($date))
-            ->orWhereHas('updates', fn (Builder $updates) => $updates->lastBefore($date)->where('status', ActivityStatus::Pending)));
+            ->orWhereHas('updates', fn (Builder $updates) => $updates
+                ->lastBefore($date)
+                ->where('status', ActivityStatus::Pending)));
     }
 }
